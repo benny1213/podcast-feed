@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>小宇宙订阅导出</title>
+    <dateCreated>Sun, 14 Dec 2026 08:00:00 GMT</dateCreated>
+  </head>
+  <body>
+    <outline text="虚构电台" title="虚构电台" type="rss" xmlUrl="https://feeds.example.com/fictional-radio.xml" htmlUrl="https://www.xiaoyuzhoufm.com/podcast/61000001"/>
+    <outline text="科技与未来">
+      <outline text="深夜技术播客" type="rss" xmlUrl="https://feeds.example.com/midnight-tech.xml"/>
+      <outline text="AI 快讯" type="rss" xmlUrl="https://feeds.example.com/ai-news.xml"/>
+    </outline>
+  </body>
+</opml>

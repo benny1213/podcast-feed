@@ -1,0 +1,44 @@
+# Podcast Feed / 播客雷达
+
+Podcast Feed learns your listening taste from your recent AI conversations — locally, on this machine — and turns it into podcast recommendations and playlists for Spotify and Xiaoyuzhou.
+
+播客雷达 Podcast Feed 从你近期与 AI 的对话中学习收听口味（全部在本机完成，对话内容不出本机），生成播客推荐与 Spotify / 小宇宙播放列表。
+
+## How it works / 工作原理
+
+1. `podcast_scan_memory` reads your recent sessions and builds a taste profile from local word-frequency statistics with time decay. The profile is persisted on this machine only.
+2. `podcast_library_import` imports your Xiaoyuzhou subscriptions from an OPML export (小宇宙 App → 设置 → 通用 → 导出 OPML).
+3. `podcast_recommend` scores the library against the taste profile and fetches recent episodes from RSS feeds.
+4. `podcast_playlist_build` writes an M3U file for your podcast player, or creates a Spotify playlist.
+
+## The six tools / 六个工具
+
+| Tool | Purpose / 用途 |
+| --- | --- |
+| `podcast_scan_memory` | Scan recent sessions (window in `days`, default 14) and merge the learned taste profile into storage. 扫描近期会话学习口味并持久化。 |
+| `podcast_taste` | Read-only overview: profile, library size, Spotify token status. 只读总览：画像、曲库大小、Spotify 令牌状态。 |
+| `podcast_library_import` | Import a Xiaoyuzhou OPML export (deduplicated by feed URL). 导入小宇宙 OPML（按订阅地址去重）。 |
+| `podcast_recommend` | Rank shows and episodes; RSS feed failures are annotated, never fatal. 按口味给节目与单集打分；RSS 抓取失败会标注而不会中断。 |
+| `podcast_playlist_build` | Build an M3U file (inside the session working directory) or a Spotify playlist. 制作 M3U 播放列表（限定在工作目录内）或 Spotify 播放列表。 |
+| `podcast_spotify_token` | `set` / `clear` / `status` for the Spotify access token. 管理 Spotify access token 的存储、清除与状态查询。 |
+
+## Typical agent dialogue / 典型 Agent 对话
+
+> 用户：帮我把小宇宙的订阅整理成一个通勤播放列表。
+>
+> Agent：
+> 1. 调用 `podcast_scan_memory`（days=14）——从最近对话学到「AI、科技、播客」等口味；
+> 2. 调用 `podcast_library_import`，opmlPath 指向小宇宙导出的 OPML；
+> 3. 调用 `podcast_recommend` 得到排序后的节目与单集；
+> 4. 调用 `podcast_playlist_build`（target=m3u）把 M3U 写进会话工作目录。
+
+> User: Make me a Spotify playlist from my subscriptions.
+>
+> Agent: first `podcast_spotify_token` with action "set" and the user's access token, then `podcast_scan_memory`, `podcast_library_import`, `podcast_recommend`, and finally `podcast_playlist_build` with target "spotify".
+
+## Limitations / 限制（如实说明）
+
+- **Xiaoyuzhou has no public write API.** 小宇宙没有公开 API：只能「OPML 导入 + RSS 抓取生成 M3U」，无法把播放列表写回小宇宙账号。
+- **Spotify needs your own OAuth token.** Spotify 需要用户自备 access token（在 Spotify Developer Dashboard 创建应用获取）；token 只保存在本机凭据库，工具输出绝不包含 token 明文。
+- **Taste statistics are fully local.** 口味统计全部是本地词频 + 时间衰减，会话内容不会离开本机。
+- **RSS availability varies.** 部分节目没有公开 RSS 或音频直链，抓取失败的单集会被跳过并在结果中标注。

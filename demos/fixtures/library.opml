@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 仿真小宇宙导出文件（虚构数据） -->
+<opml version="2.0">
+  <head>
+    <title>小宇宙订阅导出</title>
+    <dateCreated>Sun, 14 Dec 2026 08:00:00 GMT</dateCreated>
+  </head>
+  <body>
+    <outline text="硅谷101" title="硅谷101" type="rss" xmlUrl="https://feeds.example.com/guigu101.xml"/>
+    <outline text="乱翻书" title="乱翻书" type="rss" xmlUrl="https://feeds.example.com/luanfanshu.xml"/>
+    <outline text="What's Next｜科技早知道" title="What's Next｜科技早知道" type="rss" xmlUrl="https://feeds.example.com/whatsnext.xml"/>
+    <outline text="产品沉思录" title="产品沉思录" type="rss" xmlUrl="https://feeds.example.com/pmthink.xml"/>
+    <outline text="无人知晓" title="无人知晓" type="rss" xmlUrl="https://feeds.example.com/wuren.xml"/>
+    <outline text="Steve说" title="Steve说" type="rss" xmlUrl="https://feeds.example.com/steveshuo.xml"/>
+  </body>
+</opml>

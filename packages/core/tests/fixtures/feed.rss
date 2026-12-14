@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>虚构电台</title>
+    <description>一档完全虚构的播客节目，仅用于测试。</description>
+    <link>https://example.com/fictional-radio</link>
+    <language>zh-cn</language>
+    <itunes:image href="https://cdn.example.com/covers/fictional-radio.jpg"/>
+    <image>
+      <url>https://cdn.example.com/covers/legacy.jpg</url>
+      <title>虚构电台</title>
+      <link>https://example.com</link>
+    </image>
+    <item>
+      <title>第一集：欢迎来到虚构电台</title>
+      <description><![CDATA[这是第一集的介绍，包含 <尖括号> 与 & 符号。]]></description>
+      <pubDate>Mon, 01 Dec 2026 08:00:00 +0000</pubDate>
+      <enclosure url="https://cdn.example.com/episodes/ep1.mp3" length="1234567" type="audio/mpeg"/>
+      <itunes:duration>45:30</itunes:duration>
+    </item>
+    <item>
+      <title>第二集：深入讨论</title>
+      <description>第二集继续讨论。</description>
+      <pubDate>Mon, 08 Dec 2026 09:30:00 GMT</pubDate>
+      <enclosure url="https://cdn.example.com/episodes/ep2.mp3" type="audio/mpeg"/>
+      <itunes:duration>3720</itunes:duration>
+    </item>
+    <item>
+      <title>第三集：马拉松特辑</title>
+      <description>长达一小时的特辑。</description>
+      <pubDate>not-a-valid-date</pubDate>
+      <itunes:duration>1:02:30</itunes:duration>
+    </item>
+  </channel>
+</rss>

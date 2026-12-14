@@ -1,0 +1,4 @@
+- insert:
+    - id: podcast-feed
+      name: '@podcast-feed/plugin'
+      config: {}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Podcast feed",
+    "description": "Learns your listening taste from recent AI conversations and builds Spotify / Xiaoyuzhou podcast playlists.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>AI 前沿周刊</title>
+    <description>一档虚构的人工智能前沿节目（测试数据）</description>
+    <link>https://feeds.example.com/ai-frontier.xml</link>
+    <image>
+      <url>https://feeds.example.com/images/ai-frontier.jpg</url>
+      <title>AI 前沿周刊封面</title>
+      <link>https://feeds.example.com/</link>
+    </image>
+    <itunes:image href="https://feeds.example.com/images/ai-frontier-itunes.jpg" />
+    <item>
+      <title>第 42 期：多模态模型的新进展</title>
+      <description>本期聊多模态模型与智能体。</description>
+      <pubDate>Mon, 08 Dec 2025 09:00:00 GMT</pubDate>
+      <itunes:duration>45:30</itunes:duration>
+      <enclosure url="https://feeds.example.com/audio/ep42.mp3" type="audio/mpeg" length="12345" />
+    </item>
+    <item>
+      <title>第 41 期：机器学习基础设施</title>
+      <description>训练与推理基础设施的那些事。</description>
+      <pubDate>Mon, 01 Dec 2025 09:00:00 GMT</pubDate>
+      <itunes:duration>3200</itunes:duration>
+      <enclosure url="https://feeds.example.com/audio/ep41.mp3" type="audio/mpeg" length="10000" />
+    </item>
+  </channel>
+</rss>

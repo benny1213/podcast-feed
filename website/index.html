@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Podcast Feed · 播客雷达 — DeepSeek Harness 播客推荐插件</title>
+  <meta name="description" content="Podcast Feed（播客雷达）：一个 DeepSeek Harness 插件。从近期对话中学习收听口味，管理 Spotify / 小宇宙订阅，让 Agent 推荐下一期播客并直接生成 M3U 或 Spotify 播放列表。">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip.main">跳到主要内容</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Podcast Feed">
+        <svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
+          <rect class="logo-bg" x="1.5" y="1.5" width="33" height="33" rx="9"/>
+          <path class="logo-play" d="M14.8 14.6 L14.8 21.4 L20.6 18 Z"/>
+          <path class="logo-wave" d="M26.08 14.31 A 4.5 4.5 0 0 1 26.08 21.69"/>
+          <path class="logo-wave" d="M27.8 11.86 A 7.5 7.5 0 0 1 27.8 24.14"/>
+          <path class="logo-spark" d="M30.3 5.1 C30.9 6.8 31.4 7.3 33.1 7.6 C31.4 7.9 30.9 8.4 30.3 10.1 C29.7 8.4 29.2 7.9 27.5 7.6 C29.2 7.3 29.7 6.8 30.3 5.1 Z"/>
+        </svg>
+        <span class="brand-text">Podcast Feed<small data-i18n="brand.cn">播客雷达</small></span>
+      </a>
+      <nav class="site-nav" aria-label="Site sections">
+        <a href="#features" data-i18n="nav.features">功能特性</a>
+        <a href="#how" data-i18n="nav.how">工作原理</a>
+        <a href="#install" data-i18n="nav.install">安装使用</a>
+        <a href="#tools" data-i18n="nav.tools">Agent 工具</a>
+        <a href="#demo" data-i18n="nav.demo">演示</a>
+        <a href="#faq" data-i18n="nav.faq">FAQ</a>
+      </nav>
+      <button id="lang-toggle" class="lang-toggle" type="button" aria-label="Switch to English">EN</button>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ============ Hero ============ -->
+    <section class="hero" id="top">
+      <div class="container hero-inner">
+        <svg class="hero-logo" viewBox="0 0 36 36" role="img" aria-label="Podcast Feed logo">
+          <rect class="logo-bg" x="1.5" y="1.5" width="33" height="33" rx="9"/>
+          <path class="logo-play" d="M14.8 14.6 L14.8 21.4 L20.6 18 Z"/>
+          <path class="logo-wave" d="M26.08 14.31 A 4.5 4.5 0 0 1 26.08 21.69"/>
+          <path class="logo-wave" d="M27.8 11.86 A 7.5 7.5 0 0 1 27.8 24.14"/>
+          <path class="logo-spark" d="M30.3 5.1 C30.9 6.8 31.4 7.3 33.1 7.6 C31.4 7.9 30.9 8.4 30.3 10.1 C29.7 8.4 29.2 7.9 27.5 7.6 C29.2 7.3 29.7 6.8 30.3 5.1 Z"/>
+        </svg>
+        <p class="hero-eyebrow" data-i18n="hero.eyebrow">DeepSeek Harness 插件 · 开源 · MIT</p>
+        <h1 class="hero-title">Podcast Feed</h1>
+        <p class="hero-cn" data-i18n="hero.cn">播客雷达</p>
+        <p class="hero-sub" data-i18n="hero.sub">让 Agent 从你近期的对话中学习收听口味，推荐下一期值得听的播客，并直接生成播放列表。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/benny1213/podcast-feed" target="_blank" rel="noopener">
+            <svg class="gh-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+            <span>GitHub</span>
+          </a>
+          <a class="btn btn-ghost" href="#install" data-i18n="hero.cta">开始使用</a>
+        </div>
+        <p class="hero-demo-link"><a href="#demo" data-i18n="hero.demo-link">观看演示 ↓</a></p>
+        <ul class="hero-badges">
+          <li data-i18n="hero.b1">会话内容不出本机</li>
+          <li data-i18n="hero.b2">支持 Spotify 与小宇宙</li>
+          <li data-i18n="hero.b3">MIT 开源</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ Features ============ -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="features.title">功能特性</h2>
+          <p data-i18n="features.sub">隐私优先、本地处理，把「接下来听什么」交给 Agent。</p>
+        </div>
+        <div class="grid-cards">
+          <article class="card">
+            <h3 data-i18n="features.f1.t">隐私优先的口味学习</h3>
+            <p data-i18n="features.f1.d">扫描近期与 AI 的对话，本地分词统计关键词，只保存口味画像；会话内容不离开本机。</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="features.f2.t">读取并管理播客订阅</h3>
+            <p data-i18n="features.f2.d">读取 Spotify 订阅；小宇宙通过 App 导出的 OPML 导入，配合 RSS 解析获取节目更新。</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="features.f3.t">6 个 Agent 工具</h3>
+            <p data-i18n="features.f3.d">从扫描记忆到生成播放列表，模型在会话中按需调用，自然语言即可驱动完整流程。</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="features.f4.t">推荐 + 播放列表一步到位</h3>
+            <p data-i18n="features.f4.d">Agent 用口味画像对订阅库打分并给出推荐理由，随后直接产出 M3U 文件或推送到 Spotify 播放列表。</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="features.f5.t">无遥测、无账号体系</h3>
+            <p data-i18n="features.f5.d">插件本身不收集任何数据；除 Spotify 官方授权外，不需要注册任何账号。</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="features.f6.t">轻量接入 DSH</h3>
+            <p data-i18n="features.f6.d">通过 DSH 插件管理安装本地目录或 git 克隆路径，bundle 位于 packages/plugin，要求 DSH &gt;= 0.3.0-rc.1。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ How it works ============ -->
+    <section class="section alt" id="how">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="how.title">工作原理</h2>
+          <p data-i18n="how.sub">从对话到播放列表的完整链路，前两步完全在本地完成。</p>
+        </div>
+
+        <div class="flow-wrap">
+          <svg class="flow" viewBox="0 0 940 240" role="img" aria-labelledby="flow-title">
+            <title id="flow-title">Podcast Feed flow</title>
+            <defs>
+              <marker id="flow-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0 0 L10 5 L0 10 Z" class="flow-marker"/>
+              </marker>
+            </defs>
+
+            <g class="flow-node-group">
+              <rect class="flow-node" x="8" y="34" width="180" height="88" rx="12"/>
+              <circle class="flow-step-dot" cx="26" cy="50" r="10"/>
+              <text class="flow-step-num" x="26" y="54" text-anchor="middle">1</text>
+              <text class="flow-title" x="98" y="70" text-anchor="middle" data-i18n="flow.1t">近期对话</text>
+              <text class="flow-sub" x="98" y="92" text-anchor="middle">podcast_scan_memory</text>
+            </g>
+
+            <g class="flow-node-group">
+              <rect class="flow-node" x="238" y="34" width="180" height="88" rx="12"/>
+              <circle class="flow-step-dot" cx="256" cy="50" r="10"/>
+              <text class="flow-step-num" x="256" y="54" text-anchor="middle">2</text>
+              <text class="flow-title" x="328" y="70" text-anchor="middle" data-i18n="flow.2t">口味画像</text>
+              <text class="flow-sub" x="328" y="92" text-anchor="middle">podcast_taste</text>
+            </g>
+
+            <g class="flow-node-group">
+              <rect class="flow-node" x="468" y="34" width="180" height="88" rx="12"/>
+              <circle class="flow-step-dot" cx="486" cy="50" r="10"/>
+              <text class="flow-step-num" x="486" y="54" text-anchor="middle">3</text>
+              <text class="flow-title" x="558" y="70" text-anchor="middle" data-i18n="flow.3t">智能推荐</text>
+              <text class="flow-sub" x="558" y="92" text-anchor="middle">podcast_recommend</text>
+            </g>
+
+            <g class="flow-node-group">
+              <rect class="flow-node" x="698" y="34" width="180" height="88" rx="12"/>
+              <circle class="flow-step-dot" cx="716" cy="50" r="10"/>
+              <text class="flow-step-num" x="716" y="54" text-anchor="middle">4</text>
+              <text class="flow-title" x="788" y="70" text-anchor="middle" data-i18n="flow.4t">播放列表</text>
+              <text class="flow-sub" x="788" y="92" text-anchor="middle">podcast_playlist_build</text>
+            </g>
+
+            <path class="flow-line" d="M188 78 L231 78" marker-end="url(#flow-arrow)"/>
+            <path class="flow-line" d="M418 78 L461 78" marker-end="url(#flow-arrow)"/>
+            <path class="flow-line" d="M648 78 L691 78" marker-end="url(#flow-arrow)"/>
+
+            <path class="flow-conn" d="M788 122 L788 148 L703 148 L703 166"/>
+            <path class="flow-conn" d="M788 148 L862 148 L862 166"/>
+
+            <g>
+              <rect class="flow-chip" x="638" y="170" width="130" height="44" rx="10"/>
+              <text class="flow-chip-text" x="703" y="197" text-anchor="middle" data-i18n="flow.m3u">M3U 文件</text>
+            </g>
+            <g>
+              <rect class="flow-chip" x="792" y="170" width="140" height="44" rx="10"/>
+              <text class="flow-chip-text" x="862" y="197" text-anchor="middle" data-i18n="flow.spotify">Spotify 播放列表</text>
+            </g>
+
+            <g>
+              <rect class="flow-pill" x="8" y="196" width="410" height="30" rx="15"/>
+              <text class="flow-pill-text" x="213" y="216" text-anchor="middle" data-i18n="flow.local">本地完成 · 会话内容不出本机</text>
+            </g>
+          </svg>
+        </div>
+
+        <ol class="steps">
+          <li>
+            <h3 data-i18n="how.s1t">学习口味</h3>
+            <p data-i18n="how.s1d">扫描近期与 AI 的对话，本地分词统计，生成关键词口味画像。</p>
+          </li>
+          <li>
+            <h3 data-i18n="how.s2t">同步订阅库</h3>
+            <p data-i18n="how.s2d">读取 Spotify 订阅；小宇宙通过 App 导出的 OPML 导入，RSS 解析保持更新。</p>
+          </li>
+          <li>
+            <h3 data-i18n="how.s3t">Agent 推荐</h3>
+            <p data-i18n="how.s3d">Agent 在会话中调用工具，用口味画像对订阅库打分，挑出下一期值得听的节目。</p>
+          </li>
+          <li>
+            <h3 data-i18n="how.s4t">生成播放列表</h3>
+            <p data-i18n="how.s4d">输出 M3U 文件，或直接把节目推送到你的 Spotify 播放列表。</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ Install ============ -->
+    <section class="section" id="install">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="install.title">安装使用</h2>
+          <p data-i18n="install.sub">通过 DSH 插件管理安装本地目录或 git 克隆路径；bundle 目录为 packages/plugin。</p>
+        </div>
+
+        <ol class="steps steps-code">
+          <li>
+            <p data-i18n="install.s1">克隆仓库</p>
+            <pre class="code"><code>git clone https://github.com/benny1213/podcast-feed.git</code></pre>
+          </li>
+          <li>
+            <p data-i18n="install.s2">进入插件 bundle 目录</p>
+            <pre class="code"><code>cd podcast-feed/packages/plugin</code></pre>
+          </li>
+          <li>
+            <p data-i18n="install.s3">在 DSH 的插件管理中，选择「安装本地目录」或从 git 克隆路径安装，指向 packages/plugin</p>
+          </li>
+        </ol>
+
+        <p class="require-pill" data-i18n="install.require">要求：DeepSeek Harness &gt;= 0.3.0-rc.1</p>
+
+        <div class="grid-cards two">
+          <article class="card">
+            <h3 data-i18n="install.sp.t">连接 Spotify</h3>
+            <p data-i18n="install.sp.d">在会话中让 Agent 调用 podcast_spotify_token 完成授权，之后即可读取订阅、搜索节目并推送播放列表。</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="install.xy.t">导入小宇宙</h3>
+            <p data-i18n="install.xy.d">小宇宙没有官方公开 API。在 App 中把订阅导出为 OPML 文件，再用 podcast_library_import 导入，RSS 解析保持更新。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Agent tools ============ -->
+    <section class="section alt" id="tools">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="tools.title">Agent 工具</h2>
+          <p data-i18n="tools.sub">6 个 agent 工具，模型在会话中按需调用；需要 DSH &gt;= 0.3.0-rc.1。</p>
+        </div>
+
+        <div class="table-scroll">
+          <table class="tools-table">
+            <thead>
+              <tr>
+                <th data-i18n="tools.th1">工具</th>
+                <th data-i18n="tools.th2">中文说明</th>
+                <th>English</th>
+                <th data-i18n="tools.th4">类型</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>podcast_scan_memory</code></td>
+                <td>扫描近期会话，本地分词统计，生成/更新口味画像</td>
+                <td>Scan recent conversations, tokenize locally, and build or update the taste profile</td>
+                <td><span class="kind" data-i18n="tools.kind">Agent 工具</span></td>
+              </tr>
+              <tr>
+                <td><code>podcast_taste</code></td>
+                <td>查看当前口味画像与权重词项</td>
+                <td>Read the current taste profile and its weighted terms</td>
+                <td><span class="kind" data-i18n="tools.kind">Agent 工具</span></td>
+              </tr>
+              <tr>
+                <td><code>podcast_library_import</code></td>
+                <td>导入订阅库：Spotify 订阅、小宇宙 OPML 文件、RSS 解析</td>
+                <td>Import the library: Spotify subscriptions, Xiaoyuzhou OPML files, RSS parsing</td>
+                <td><span class="kind" data-i18n="tools.kind">Agent 工具</span></td>
+              </tr>
+              <tr>
+                <td><code>podcast_recommend</code></td>
+                <td>用口味画像对节目/单集打分，给出推荐与理由</td>
+                <td>Score shows and episodes against the taste profile, returning picks with reasons</td>
+                <td><span class="kind" data-i18n="tools.kind">Agent 工具</span></td>
+              </tr>
+              <tr>
+                <td><code>podcast_playlist_build</code></td>
+                <td>生成播放列表：M3U 文件，或推送到 Spotify playlist</td>
+                <td>Build playlists: M3U files, or push to a Spotify playlist</td>
+                <td><span class="kind" data-i18n="tools.kind">Agent 工具</span></td>
+              </tr>
+              <tr>
+                <td><code>podcast_spotify_token</code></td>
+                <td>管理 Spotify OAuth 授权 token</td>
+                <td>Manage the Spotify OAuth token</td>
+                <td><span class="kind" data-i18n="tools.kind">Agent 工具</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="table-note" data-i18n="tools.note">以上 6 个工具均为 agent 工具（由模型在会话中调用），需要 DeepSeek Harness &gt;= 0.3.0-rc.1。</p>
+      </div>
+    </section>
+
+    <!-- ============ Demo ============ -->
+    <section class="section" id="demo">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="demo.title">演示</h2>
+          <p data-i18n="demo.sub">一段完整流程演示：口味学习 → 智能推荐 → 生成播放列表。</p>
+        </div>
+
+        <figure class="demo-stage">
+          <video id="demo-video" controls preload="none" poster="assets/demo-poster.svg" width="720">
+            <source src="assets/demo.mp4" type="video/mp4">
+          </video>
+          <div class="demo-missing is-hidden" id="demo-missing">
+            <img src="assets/demo-poster.svg" alt="Demo poster placeholder" width="720">
+            <p data-i18n="demo.missing">演示视频制作中，敬请期待。</p>
+          </div>
+          <figcaption class="demo-cap" data-i18n="demo.cap">完整流程演示：口味学习 → 智能推荐 → 生成播放列表。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============ FAQ ============ -->
+    <section class="section alt" id="faq">
+      <div class="container narrow">
+        <div class="section-head">
+          <h2 data-i18n="faq.title">常见问题</h2>
+          <p data-i18n="faq.sub">关于隐私、小宇宙与 Spotify 的常见问题。</p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary><span data-i18n="faq.q1">小宇宙有官方 API 吗？</span></summary>
+            <p data-i18n="faq.a1">没有。小宇宙不提供官方公开 API。本插件通过小宇宙 App 导出的 OPML 订阅列表导入，并用 RSS 解析获取节目更新。</p>
+          </details>
+          <details class="faq-item">
+            <summary><span data-i18n="faq.q2">我的对话内容会被上传吗？</span></summary>
+            <p data-i18n="faq.a2">不会。口味学习完全在本地完成：插件只扫描近期会话、本地分词统计，并仅保存口味画像，会话原文不会离开你的设备。</p>
+          </details>
+          <details class="faq-item">
+            <summary><span data-i18n="faq.q3">Spotify 数据如何同步？</span></summary>
+            <p data-i18n="faq.a3">通过 Spotify 官方 API 读取订阅、搜索节目并推送播放列表。需要在会话中让 Agent 调用 podcast_spotify_token 完成一次授权。</p>
+          </details>
+          <details class="faq-item">
+            <summary><span data-i18n="faq.q4">需要什么版本才能用？</span></summary>
+            <p data-i18n="faq.a4">需要 DeepSeek Harness &gt;= 0.3.0-rc.1。6 个工具均为 agent 工具，由模型在会话中按需调用。</p>
+          </details>
+          <details class="faq-item">
+            <summary><span data-i18n="faq.q5">播放列表支持哪些格式？</span></summary>
+            <p data-i18n="faq.a5">生成 M3U 文件（本地播放器可用），或直接把推荐结果推送到你的 Spotify 播放列表。</p>
+          </details>
+          <details class="faq-item">
+            <summary><span data-i18n="faq.q6">开源吗？</span></summary>
+            <p data-i18n="faq.a6">是。MIT 协议开源，仓库在 GitHub：github.com/benny1213/podcast-feed，欢迎提 Issue 和 PR。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand" href="#top" aria-label="Podcast Feed">
+        <svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
+          <rect class="logo-bg" x="1.5" y="1.5" width="33" height="33" rx="9"/>
+          <path class="logo-play" d="M14.8 14.6 L14.8 21.4 L20.6 18 Z"/>
+          <path class="logo-wave" d="M26.08 14.31 A 4.5 4.5 0 0 1 26.08 21.69"/>
+          <path class="logo-wave" d="M27.8 11.86 A 7.5 7.5 0 0 1 27.8 24.14"/>
+          <path class="logo-spark" d="M30.3 5.1 C30.9 6.8 31.4 7.3 33.1 7.6 C31.4 7.9 30.9 8.4 30.3 10.1 C29.7 8.4 29.2 7.9 27.5 7.6 C29.2 7.3 29.7 6.8 30.3 5.1 Z"/>
+        </svg>
+        <span class="brand-text">Podcast Feed<small data-i18n="brand.cn">播客雷达</small></span>
+      </a>
+      <p class="footer-lic" data-i18n="footer.lic">© 2026 Podcast Feed（播客雷达）· MIT License 开源</p>
+      <p class="footer-made" data-i18n="footer.made">为 DeepSeek Harness 打造 · benny1213/podcast-feed</p>
+      <nav class="footer-links" aria-label="Footer links">
+        <a href="https://github.com/benny1213/podcast-feed" target="_blank" rel="noopener" data-i18n="footer.github">GitHub 仓库</a>
+        <a href="https://benny1213.github.io/podcast-feed/" data-i18n="footer.pages">Pages 站点</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

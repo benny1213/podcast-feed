@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>小宇宙订阅</title>
+    <dateCreated>Mon, 01 Dec 2025 12:00:00 GMT</dateCreated>
+  </head>
+  <body>
+    <outline text="科技与人文">
+      <outline type="rss" text="AI 前沿周刊" xmlUrl="https://feeds.example.com/ai-frontier.xml" />
+      <outline type="rss" text="深度科技评论" xmlUrl="https://feeds.example.com/tech-review.xml" />
+    </outline>
+    <outline type="rss" text="商业分析播客" xmlUrl="https://feeds.example.com/business.xml" />
+    <outline type="rss" text="科幻小说电台" xmlUrl="https://feeds.example.com/scifi.xml" />
+  </body>
+</opml>

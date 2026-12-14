@@ -1,0 +1,121 @@
+import type { PodcastEpisode, PodcastShow, ScoredItem, TasteProfile } from './types.js'
+
+/** Field coefficients for shows: title×1.0, description×0.6, author×0.4, categories×0.8. */
+const SHOW_FIELD_COEFFS: Array<[key: 'title' | 'description' | 'author' | 'categories', coeff: number]> = [
+  ['title', 1.0],
+  ['description', 0.6],
+  ['author', 0.4],
+  ['categories', 0.8],
+]
+
+const SHOW_TOTAL_COEFF = SHOW_FIELD_COEFFS.reduce((sum, [, coeff]) => sum + coeff, 0)
+
+/** Field coefficients for episodes: title×1.0, description×0.6, showTitle×0.5. */
+const EPISODE_TOTAL_COEFF = 1.0 + 0.6 + 0.5
+
+function getShow(
+  shows: Record<string, PodcastShow> | Map<string, PodcastShow>,
+  showId: string,
+): PodcastShow | undefined {
+  return shows instanceof Map ? shows.get(showId) : shows[showId]
+}
+
+function matches(term: string, field: string): boolean {
+  return field.toLowerCase().includes(term.toLowerCase())
+}
+
+/** Build up to 3 reason strings from matched terms, ordered by weight desc. */
+function buildReasons(hits: Map<string, number>): string[] {
+  return [...hits.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([term, weight]) => `matches topic "${term}" (weight ${weight.toFixed(2)})`)
+}
+
+function sumTermWeights(taste: TasteProfile): number {
+  return taste.terms.reduce((sum, term) => sum + term.weight, 0)
+}
+
+/**
+ * Score a list of shows against a taste profile.
+ *
+ * For each show, every profile term that matches a field (case-insensitive
+ * substring) contributes `term weight × field coefficient`. Scores are
+ * normalized to 0..1 by dividing by the theoretical maximum hits and the
+ * result is sorted by score desc.
+ */
+export function scoreShows(shows: PodcastShow[], taste: TasteProfile): ScoredItem<PodcastShow>[] {
+  const denominator = sumTermWeights(taste) * SHOW_TOTAL_COEFF
+  const scored = shows.map((show): ScoredItem<PodcastShow> => {
+    const fields: Array<[string, number]> = [
+      [show.title, 1.0],
+      [show.description, 0.6],
+      [show.author ?? '', 0.4],
+      [show.categories.join(' '), 0.8],
+    ]
+    let raw = 0
+    const hits = new Map<string, number>()
+    for (const { term, weight } of taste.terms) {
+      for (const [field, coeff] of fields) {
+        if (matches(term, field)) {
+          raw += weight * coeff
+          hits.set(term, weight)
+        }
+      }
+    }
+    const score = denominator > 0 ? Math.min(1, raw / denominator) : 0
+    return { item: show, score, reasons: buildReasons(hits) }
+  })
+  return scored.sort((a, b) => b.score - a.score)
+}
+
+/**
+ * Score a list of episodes against a taste profile, using the owning show's
+ * title as an extra field. Output is sorted by score desc.
+ */
+export function scoreEpisodes(
+  episodes: PodcastEpisode[],
+  shows: Record<string, PodcastShow> | Map<string, PodcastShow>,
+  taste: TasteProfile,
+): ScoredItem<PodcastEpisode>[] {
+  const denominator = sumTermWeights(taste) * EPISODE_TOTAL_COEFF
+  const scored = episodes.map((episode): ScoredItem<PodcastEpisode> => {
+    const showTitle = getShow(shows, episode.showId)?.title ?? ''
+    const fields: Array<[string, number]> = [
+      [episode.title, 1.0],
+      [episode.description, 0.6],
+      [showTitle, 0.5],
+    ]
+    let raw = 0
+    const hits = new Map<string, number>()
+    for (const { term, weight } of taste.terms) {
+      for (const [field, coeff] of fields) {
+        if (matches(term, field)) {
+          raw += weight * coeff
+          hits.set(term, weight)
+        }
+      }
+    }
+    const score = denominator > 0 ? Math.min(1, raw / denominator) : 0
+    return { item: episode, score, reasons: buildReasons(hits) }
+  })
+  return scored.sort((a, b) => b.score - a.score)
+}
+
+/**
+ * Recommend up to `limit` shows and up to `limit` episodes (default 8 each),
+ * both sorted by score desc.
+ */
+export function recommend(
+  shows: PodcastShow[],
+  episodes: PodcastEpisode[],
+  taste: TasteProfile,
+  options: { limit?: number } = {},
+): { shows: ScoredItem<PodcastShow>[]; episodes: ScoredItem<PodcastEpisode>[] } {
+  const limit = options.limit ?? 8
+  const showMap = new Map(shows.map((show) => [show.id, show]))
+  return {
+    shows: scoreShows(shows, taste).slice(0, limit),
+    episodes: scoreEpisodes(episodes, showMap, taste).slice(0, limit),
+  }
+}

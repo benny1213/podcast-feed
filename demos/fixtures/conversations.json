@@ -1,0 +1,46 @@
+{
+  "generatedBy": "podcast-feed demo fixtures (fictional data)",
+  "conversations": [
+    {
+      "id": "demo-session-1",
+      "title": "聊聊 AI 产品和创业",
+      "updatedAt": "2026-12-12T10:00:00+08:00",
+      "messages": [
+        { "role": "user", "text": "最近想系统了解一下大语言模型的发展历史，有没有推荐的书？" },
+        { "role": "assistant", "text": "可以读《深度学习革命》了解技术脉络，也可以听一些讲 AI 历史的播客。" },
+        { "role": "user", "text": "我对人工智能创业的故事特别感兴趣，比如 OpenAI 和 Anthropic 的竞争。" },
+        { "role": "assistant", "text": "那可以关注商业科技类的播客，很多都做过硅谷 AI 创业公司的深度访谈。" }
+      ]
+    },
+    {
+      "id": "demo-session-2",
+      "title": "通勤时间怎么利用",
+      "updatedAt": "2026-12-13T08:30:00+08:00",
+      "messages": [
+        { "role": "user", "text": "每天通勤一个小时，想利用起来学点东西，听播客合适吗？" },
+        { "role": "assistant", "text": "播客很适合通勤。如果想学技术可以订阅工程师访谈类节目，想放松就选文化类。" },
+        { "role": "user", "text": "我对产品设计和独立开发也有兴趣，最好中英文都有一点。" },
+        { "role": "assistant", "text": "好主意，可以按主题轮换：周一三听科技商业，周二四听产品设计。" }
+      ]
+    },
+    {
+      "id": "demo-session-3",
+      "title": "睡前听什么",
+      "updatedAt": "2026-12-14T08:40:00+08:00",
+      "messages": [
+        { "role": "user", "text": "晚上想听点轻松的，心理学或者人文类的播客有推荐吗？" },
+        { "role": "assistant", "text": "有些心理学播客节奏舒缓，适合睡前听。人文历史类的叙事播客也很适合。" },
+        { "role": "user", "text": "嗯，太烧脑的就算了，想放松的同时有点收获。" }
+      ]
+    },
+    {
+      "id": "demo-session-4",
+      "title": "老对话（超窗口，应被忽略）",
+      "updatedAt": "2026-11-01T09:00:00+08:00",
+      "messages": [
+        { "role": "user", "text": "有没有讲篮球战术的播客？" },
+        { "role": "assistant", "text": "有的，体育类播客里有很多战术分析节目。" }
+      ]
+    }
+  ]
+}

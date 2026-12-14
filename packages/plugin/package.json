@@ -1,0 +1,47 @@
+{
+  "name": "@podcast-feed/plugin",
+  "version": "0.1.0",
+  "description": "Podcast Feed: learns your listening taste from recent AI conversations and builds Spotify / Xiaoyuzhou podcast playlists.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "dsh": "^0.3.0-rc.1"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "src",
+    "vendor",
+    "locale",
+    "docs",
+    "icon.svg",
+    "scripts"
+  ],
+  "dependencies": {
+    "@deepseek-ai/dsh-credentials": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-storage-domain": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.1",
+    "@deepseek-ai/schemastery": "~3.20.0",
+    "fast-xml-parser": "^5.0.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "node scripts/check-syntax.mjs",
+    "vendor": "node scripts/vendor.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
