@@ -83,7 +83,7 @@
           </article>
           <article class="card">
             <h3 data-i18n="features.f2.t">读取并管理播客订阅</h3>
-            <p data-i18n="features.f2.d">读取 Spotify 订阅；小宇宙通过 App 导出的 OPML 导入，配合 RSS 解析获取节目更新。</p>
+            <p data-i18n="features.f2.d">小宇宙通过 App 导出的 OPML 导入订阅，RSS 解析获取节目更新；Spotify 通过官方 API 搜索节目并推送播放列表。</p>
           </article>
           <article class="card">
             <h3 data-i18n="features.f3.t">6 个 Agent 工具</h3>
@@ -184,7 +184,7 @@
           </li>
           <li>
             <h3 data-i18n="how.s2t">同步订阅库</h3>
-            <p data-i18n="how.s2d">读取 Spotify 订阅；小宇宙通过 App 导出的 OPML 导入，RSS 解析保持更新。</p>
+            <p data-i18n="how.s2d">小宇宙通过 App 导出的 OPML 导入订阅，RSS 解析保持更新；Spotify 通过官方 API 搜索节目并推送播放列表。</p>
           </li>
           <li>
             <h3 data-i18n="how.s3t">Agent 推荐</h3>
@@ -225,7 +225,7 @@
         <div class="grid-cards two">
           <article class="card">
             <h3 data-i18n="install.sp.t">连接 Spotify</h3>
-            <p data-i18n="install.sp.d">在会话中让 Agent 调用 podcast_spotify_token 完成授权，之后即可读取订阅、搜索节目并推送播放列表。</p>
+            <p data-i18n="install.sp.d">在 Spotify Developer Dashboard 创建应用并取得用户授权 token，再让 Agent 用 podcast_spotify_token 把 token 保存到本机凭据库（仅存本机）；之后即可搜索节目并推送播放列表。</p>
           </article>
           <article class="card">
             <h3 data-i18n="install.xy.t">导入小宇宙</h3>
@@ -268,8 +268,8 @@
               </tr>
               <tr>
                 <td><code>podcast_library_import</code></td>
-                <td>导入订阅库：Spotify 订阅、小宇宙 OPML 文件、RSS 解析</td>
-                <td>Import the library: Spotify subscriptions, Xiaoyuzhou OPML files, RSS parsing</td>
+                <td>导入小宇宙 App 导出的 OPML 订阅列表，按 feed URL 去重</td>
+                <td>Import the Xiaoyuzhou OPML subscription export; shows are keyed by feed URL</td>
                 <td><span class="kind" data-i18n="tools.kind">Agent 工具</span></td>
               </tr>
               <tr>

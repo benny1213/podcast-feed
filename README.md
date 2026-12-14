@@ -6,7 +6,7 @@
 
 **A DeepSeek Harness plugin that learns your listening taste from recent AI conversations and builds Spotify / Xiaoyuzhou podcast playlists.**
 
-[English](#english) · [中文](#中文) · [Website](https://benny1213.github.io/podcast-feed/) · [Demo](#demo)
+[English](#english) · [中文](#中文) · [Website](https://benny1213.github.io/podcast-feed/) · [Demo](https://benny1213.github.io/podcast-feed/#demo)
 
 </div>
 

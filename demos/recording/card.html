@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh">
+<head><meta charset="utf-8"><title>card</title>
+<style>
+  html, body { margin:0; width:1280px; height:720px; overflow:hidden; }
+  body { background:#0d1117; color:#e6edf3; font-family:-apple-system,'PingFang SC','SF Pro Text',sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; }
+  .logo { display:flex; align-items:center; gap:16px; }
+  .logo svg { width:64px; height:64px; }
+  h1 { margin:0; font-size:52px; font-weight:700; letter-spacing:0.5px; }
+  .sub { color:#8b949e; font-size:22px; }
+  .badge { display:inline-block; border:1px solid #30363d; border-radius:999px; padding:7px 18px; font-size:15px; color:#7aa2f7; }
+  .links { color:#8b949e; font-size:19px; }
+  .links code { background:#161b22; border:1px solid #30363d; border-radius:6px; padding:3px 9px; color:#a5d6ff; font-family:Menlo,monospace; }
+</style>
+</head>
+<body>
+  <div class="logo">
+    <svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg"><rect x="6.5" y="10.5" width="17" height="15" rx="4.5" fill="#3A6B9E"/><path d="M14.8 14.6 L14.8 21.4 L20.6 18 Z" fill="#fff"/><path d="M26.08 14.31 A 4.5 4.5 0 0 1 26.08 21.69" fill="none" stroke="#3A6B9E" stroke-width="2.4" stroke-linecap="round"/><path d="M27.8 11.86 A 7.5 7.5 0 0 1 27.8 24.14" fill="none" stroke="#3A6B9E" stroke-width="2.4" stroke-linecap="round"/><path d="M30.3 5.1 C30.9 6.8 31.4 7.3 33.1 7.6 C31.4 7.9 30.9 8.4 30.3 10.1 C29.7 8.4 29.2 7.9 27.5 7.6 C29.2 7.3 29.7 6.8 30.3 5.1 Z" fill="#E8A33D"/></svg>
+    <h1>Podcast Feed · 播客雷达</h1>
+  </div>
+  <div id="slot"></div>
+<script>
+const kind = new URLSearchParams(location.search).get('kind') || 'intro'
+const slot = document.getElementById('slot')
+if (kind === 'intro') {
+  slot.innerHTML = '<div class="sub">DeepSeek Harness 插件演示 · 从 AI 对话到播客播放列表</div><div style="margin-top:26px"><span class="badge">真实插件执行输出 · Real plugin output</span></div>'
+} else {
+  slot.innerHTML = '<div class="sub">代码与安装：</div><div class="links"><code>github.com/benny1213/podcast-feed</code></div><div class="sub" style="margin-top:8px">官网：</div><div class="links"><code>benny1213.github.io/podcast-feed</code></div><div style="margin-top:26px"><span class="badge">MIT 开源 · 本地口味学习 · 支持 Spotify 与小宇宙</span></div>'
+}
+</script>
+</body>
+</html>

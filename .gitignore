@@ -9,3 +9,6 @@ coverage/
 *.local
 website/node_modules/
 demos/out/
+demos/recording/frames/
+demos/recording/replay.gen.html
+demos/recording/events.json

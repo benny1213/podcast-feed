@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>podcast-feed demo</title>
+<style>
+  :root { --bg:#0d1117; --fg:#c9d1d9; --dim:#8b949e; --accent:#7aa2f7; --green:#3fb950; --str:#a5d6ff; --num:#f0883e; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; width:1280px; height:720px; overflow:hidden; }
+  body { background:var(--bg); color:var(--fg); font-family:'SF Mono',Menlo,Consolas,'Liberation Mono',monospace; font-size:15px; line-height:1.55; }
+  .titlebar { display:flex; align-items:center; height:40px; background:#161b22; padding:0 14px; border-bottom:1px solid #21262d; }
+  .dots { display:flex; gap:8px; margin-right:16px; }
+  .dots i { width:12px; height:12px; border-radius:50%; }
+  .dots i:nth-child(1){ background:#ff5f57; } .dots i:nth-child(2){ background:#febc2e; } .dots i:nth-child(3){ background:#28c840; }
+  .tab { color:var(--dim); font-size:13px; }
+  .tab b { color:var(--fg); font-weight:600; }
+  .body { padding:14px 18px; height:680px; overflow:hidden; position:relative; }
+  .prompt { color:var(--green); font-weight:600; white-space:pre; }
+  .prompt::before { content:'➜ ~/Projects/podcast-feed '; color:var(--accent); font-weight:600; }
+  .line { white-space:pre; color:var(--fg); }
+  .line.step { color:var(--accent); font-weight:700; margin-top:6px; }
+  .line.step::before { content:'▶ '; }
+  .line.sep { color:#30363d; }
+  .line.dim { color:var(--dim); }
+  .line.m3u { color:#7ee787; }
+  .jkey { color:#79c0ff; } .jstr { color:var(--str); } .jnum { color:var(--num); }
+  .cursor { display:inline-block; width:9px; height:17px; background:var(--fg); vertical-align:text-bottom; animation:blink 0.9s step-end infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+  .footer { position:absolute; bottom:0; left:0; right:0; padding:6px 18px; color:#484f58; font-size:12px; border-top:1px solid #161b22; display:flex; justify-content:space-between; }
+</style>
+</head>
+<body>
+  <div class="titlebar">
+    <div class="dots"><i></i><i></i><i></i></div>
+    <div class="tab"><b>podcast-feed</b> — node ./demos/run-demo.mjs — zsh</div>
+  </div>
+  <div class="body" id="body"><div class="footer"><span>Podcast Feed · DeepSeek Harness plugin demo</span><span>real plugin output · deterministic replay</span></div></div>
+<script>
+const EVENTS = __EVENTS__;
+const TOTAL = __TOTAL__;
+const t = parseInt((location.hash || '').replace('#t=', ''), 10) || 0;
+
+const body = document.getElementById('body');
+let last = null;
+for (const e of EVENTS) {
+  if (e.ms > t) break;
+  if (e.kind === 'cmd') {
+    const div = document.createElement('div');
+    div.className = 'prompt';
+    div.textContent = e.text;
+    body.insertBefore(div, body.lastElementChild);
+    last = div;
+  } else {
+    const div = document.createElement('div');
+    if (e.cls === 'step') { div.className = 'line step'; div.textContent = e.text; }
+    else if (e.cls === 'sep') { div.className = 'line sep'; div.textContent = e.text || '─'.repeat(72); }
+    else if (e.cls === 'm3u') { div.className = 'line m3u'; div.textContent = e.text; }
+    else if (e.cls === 'dim') { div.className = 'line dim'; div.textContent = e.text; }
+    else { div.className = 'line'; div.innerHTML = highlight(e.text); }
+    body.insertBefore(div, body.lastElementChild);
+    last = div;
+  }
+}
+// blinking cursor after the most recent event, for a short window
+if (last && t < TOTAL && (TOTAL - t) > 200) {
+  const cur = document.createElement('span');
+  cur.className = 'cursor';
+  last.appendChild(cur);
+}
+// keep the newest line in view (overflow is hidden; scrollTop still applies)
+body.scrollTop = body.scrollHeight;
+
+// minimal JSON-ish syntax highlighting
+function highlight(text) {
+  let s = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  if (!/[{}[\]]/.test(s) && !s.includes('":')) return s;
+  s = s.replace(/("(?:[^"\\]|\\.)*")(\s*:)?/g, (m, str, colon) => {
+    const cls = colon ? 'jkey' : 'jstr';
+    return '<span class="' + cls + '">' + str + '</span>' + (colon || '');
+  });
+  s = s.replace(/(?<![\w"'])(-?\d+(?:\.\d+)?)(?![\w"'])/g, '<span class="jnum">$1</span>');
+  return s;
+}
+</script>
+</body>
+</html>

@@ -19,7 +19,18 @@ export function contentText(content) {
 /** Extract the visible text of one session event, or '' for non-text events. */
 export function extractEventText(event) {
   try {
-    if (event?.type === 'user/message') return contentText(event.data?.content)
+    if (event?.type === 'user/message') {
+      // Synthetic injections (time/runtime context, skill catalogs, subagent
+      // notices, approval records) are infrastructure noise, not listening
+      // taste. Real human prompts carry source.kind === 'user'; legacy logs
+      // may use the string 'prompt' or omit source entirely — keep those.
+      const source = event.data?.source
+      if (source !== undefined) {
+        const kind = typeof source === 'string' ? source : source?.kind
+        if (kind !== 'user' && kind !== 'prompt') return ''
+      }
+      return contentText(event.data?.content)
+    }
     if (event?.type === 'assistant/message') {
       const blocks = event.data?.message?.content
       if (!Array.isArray(blocks)) return ''

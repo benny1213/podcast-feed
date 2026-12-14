@@ -56,6 +56,10 @@ export function tokenize(text: string, options: { stopwords?: string[] } = {}): 
   let match: RegExpExecArray | null
   while ((match = runPattern.exec(lower)) !== null) {
     const run = match[0]
+    if (/^\d+$/.test(run)) {
+      // Pure numbers carry no topic signal; skip them.
+      continue
+    }
     if (/^[a-z0-9]/.test(run)) {
       // English word / number run.
       push(run)

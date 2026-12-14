@@ -30,8 +30,9 @@ describe('tokenize', () => {
     expect(tokenize('foo bar baz', { stopwords: ['foo', 'baz'] })).toEqual(['bar'])
   })
 
-  it('keeps numbers and ignores punctuation', () => {
-    expect(tokenize('GPT-4, o1 2023!')).toEqual(['gpt', '4', 'o1', '2023'])
+  it('drops pure numbers, keeps alphanumeric tokens, ignores punctuation', () => {
+    expect(tokenize('GPT-4, o1 2023!')).toEqual(['gpt', 'o1'])
+    expect(tokenize('12 345')).toEqual([])
   })
 
   it('exports a non-empty default stopword list', () => {
