@@ -86,13 +86,14 @@ describe('podcast_recommend', () => {
     expect(result.hint).toMatch(/podcast_scan_memory/)
   })
 
-  it('hints to import the library when it is empty', async () => {
+  it('hints at the token flow when the library is empty and credentials exist but no token is stored', async () => {
     const { ctx, tools } = createFakeCtx({ services: { sessionQuery: makeSessionQuery(sessionSetA) } })
     apply(ctx)
     const scan = getTool(tools, 'podcast_scan_memory')
     await scan.execute({}, EXEC)
     const recommend = getTool(tools, 'podcast_recommend')
     const result = await recommend.execute({}, EXEC)
-    expect(result.hint).toMatch(/podcast_library_import/)
+    // No credential service at all: the Spotify fallback cannot run.
+    expect(result.hint).toMatch(/podcast_spotify_token|credential/)
   })
 })

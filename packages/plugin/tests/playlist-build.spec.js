@@ -117,7 +117,7 @@ describe('podcast_playlist_build (spotify)', () => {
       requests.push({ target, init })
       if (target.includes('feeds.example.com')) return rssResponse(rss)
       if (target.endsWith('/v1/me')) return jsonResponse({ id: 'user-1', display_name: '测试用户' })
-      if (target.includes('/users/user-1/playlists')) {
+      if (target.includes('/me/playlists')) {
         return jsonResponse({ id: 'pl-1', uri: 'spotify:playlist:pl-1', external_urls: { spotify: 'https://open.spotify.com/playlist/pl-1' } })
       }
       if (target.includes('/v1/search')) {
@@ -136,7 +136,7 @@ describe('podcast_playlist_build (spotify)', () => {
           },
         })
       }
-      if (target.includes('/playlists/pl-1/tracks')) return jsonResponse({ snapshot_id: 'snap-1' })
+      if (target.includes('/playlists/pl-1/items')) return jsonResponse({ snapshot_id: 'snap-1' })
       throw new Error(`unexpected URL: ${target}`)
     })
     const credentials = createFakeCredentials()
@@ -164,7 +164,7 @@ describe('podcast_playlist_build (spotify)', () => {
     const meHeaders = meRequest.init.headers
     const authorization = typeof meHeaders.get === 'function' ? meHeaders.get('Authorization') : meHeaders.Authorization
     expect(authorization).toBe('Bearer test-token-123')
-    const tracksRequest = requests.find((request) => request.target.includes('/playlists/pl-1/tracks'))
+    const tracksRequest = requests.find((request) => request.target.includes('/playlists/pl-1/items'))
     expect(tracksRequest.init.method).toBe('POST')
     const body = JSON.parse(tracksRequest.init.body)
     expect(body.uris.length).toBe(4)

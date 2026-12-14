@@ -8,6 +8,7 @@ export default defineConfig({
       '@deepseek-ai/dsh-credentials': fileURLToPath(new URL('./tests/stubs/dsh-credentials.js', import.meta.url)),
       '@deepseek-ai/dsh-storage-domain': fileURLToPath(new URL('./tests/stubs/dsh-storage-domain.js', import.meta.url)),
       '@deepseek-ai/schemastery': fileURLToPath(new URL('./tests/stubs/schemastery.js', import.meta.url)),
+      undici: fileURLToPath(new URL('./tests/stubs/undici.js', import.meta.url)),
     },
   },
   test: {

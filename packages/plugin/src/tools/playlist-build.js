@@ -7,7 +7,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { defineTool, ToolArgsError } from '@deepseek-ai/dsh-tools'
-import { runRecommendation } from '../pipeline.js'
+import { runRecommendation, runSpotifySearch } from '../pipeline.js'
 import { resolveSessionCwd, resolveInsideCwd, presentCall, presentResult, textBlock, localDate } from '../util.js'
 
 /** Read the current token for each Spotify call, so a refreshed grant is used. */
@@ -29,6 +29,94 @@ function errorText(error) {
 }
 
 /**
+ * Create a Spotify playlist from a recommendation pipeline result and add the
+ * matched episodes. Episodes that already carry a Spotify id
+ * (`spotify:episode:…`, e.g. from the spotify-search pipeline) are added
+ * directly; library episodes are matched against Spotify search by title.
+ */
+async function buildSpotifyPlaylist({ core, services, spotifyKey, fetchImpl, name, limit, pipeline }) {
+  const credentials = services.credentials
+  if (credentials === undefined) {
+    return { error: 'credential service is not available in this composition, so Spotify playlists cannot be created.' }
+  }
+  let record
+  try {
+    record = await credentials.readRecord(spotifyKey)
+  } catch (error) {
+    return { error: `failed to read the Spotify credential: ${errorText(error)}` }
+  }
+  const token = record?.payload?.accessToken
+  if (typeof token !== 'string' || token === '') {
+    return {
+      error: 'no Spotify token stored: run podcast_spotify_token with action "set" first '
+        + '(create an app on the Spotify Developer Dashboard to obtain an access token).',
+    }
+  }
+  const api = new core.SpotifyApi(() => readSpotifyToken(credentials, spotifyKey), fetchImpl)
+  let me
+  try {
+    me = await api.me()
+  } catch (error) {
+    return { error: `Spotify me() failed: ${errorText(error)}` }
+  }
+  let created
+  try {
+    created = await api.createPlaylist(me.id, name, buildDescription(pipeline.taste))
+  } catch (error) {
+    return { error: `Spotify createPlaylist failed: ${errorText(error)}` }
+  }
+  const matched = []
+  const skippedEpisodes = []
+  for (const scored of pipeline.scoredEpisodes.slice(0, limit)) {
+    if (typeof scored.item?.id === 'string' && scored.item.id.startsWith('spotify:')) {
+      // Already a Spotify episode (spotify-search pipeline); draftPlaylist
+      // normalizes the id into a spotify:episode:<id> URI.
+      matched.push({ item: scored.item, score: scored.score, reasons: scored.reasons })
+      continue
+    }
+    try {
+      const hits = await api.searchEpisodes(scored.item.title, 1)
+      const hit = hits[0]
+      if (hit !== undefined) {
+        matched.push({ item: hit, score: scored.score, reasons: [...scored.reasons, 'matched on Spotify search'] })
+      } else {
+        skippedEpisodes.push(scored.item.title)
+      }
+    } catch (error) {
+      skippedEpisodes.push(`${scored.item.title} (${errorText(error)})`)
+    }
+  }
+  if (matched.length === 0) {
+    return { error: 'no episodes could be matched on Spotify for the recommended list; nothing was added to the playlist.' }
+  }
+  const draft = core.draftPlaylist({
+    title: name,
+    episodes: matched,
+    shows: pipeline.showsMap,
+    providerTarget: 'spotify',
+    limit,
+  })
+  const uris = draft.items
+    .map((item) => spotifyEpisodeUri(item.spotifyUri))
+    .filter((uri) => uri !== undefined)
+  if (uris.length === 0) {
+    return { error: 'the matched episodes produced no Spotify URIs; nothing was added to the playlist.' }
+  }
+  try {
+    await api.addEpisodes(created.id, uris)
+  } catch (error) {
+    return { error: `Spotify addEpisodes failed: ${errorText(error)}` }
+  }
+  return {
+    playlistId: created.id,
+    externalUrl: created.externalUrl,
+    itemCount: uris.length,
+    title: name,
+    skippedEpisodes,
+  }
+}
+
+/**
  * Normalize a draft item's spotify URI into a valid episode URI
  * (`spotify:episode:<id>` per the core contract). Some core builds emit the
  * raw `spotify:<id>` search id; Spotify's addEpisodes endpoint needs the
@@ -45,7 +133,7 @@ export function createPlaylistBuildTool(deps) {
   const { core, services, store, spotifyKey, fetchImpl } = deps
   return defineTool({
     name: 'podcast_playlist_build',
-    description: 'Build a playlist from the recommendation pipeline. target "m3u" writes an M3U file inside the session working directory; target "spotify" matches the recommended episodes on Spotify and adds them to a new playlist (requires a token stored via podcast_spotify_token).',
+    description: 'Build a playlist from the recommendation pipeline. target "m3u" writes an M3U file inside the session working directory; target "spotify" matches the recommended episodes on Spotify and adds them to a new playlist (requires a token stored via podcast_spotify_token). With an empty library, Spotify results are searched directly with taste-derived queries.',
     parameters: {
       name: {
         type: 'string',
@@ -71,6 +159,10 @@ export function createPlaylistBuildTool(deps) {
       path: {
         type: 'string',
         description: 'Output path for target "m3u"; must stay inside the session working directory. Defaults to <cwd>/podcast-feed-<date>.m3u.',
+      },
+      queries: {
+        type: 'array',
+        description: 'Optional explicit Spotify search queries when the library is empty (target spotify); up to 4. When omitted, queries are derived from the strongest taste terms.',
       },
     },
     output: {
@@ -121,7 +213,20 @@ export function createPlaylistBuildTool(deps) {
         withEpisodes: true,
         episodeFilter,
       })
-      if (!pipeline.ok) return { error: pipeline.error }
+      if (!pipeline.ok) {
+        // With an empty library the Spotify target can still work by
+        // searching Spotify directly with taste-derived queries.
+        const taste = store.get('taste', 'profile')
+        const hasTaste = taste !== undefined && Array.isArray(taste.terms) && taste.terms.length > 0
+        if (hasTaste) {
+          const fallback = await runSpotifySearch({ core, services, spotifyKey, fetchImpl, taste, limit, queries: args.queries })
+          if (fallback.ok) {
+            return await buildSpotifyPlaylist({ core, services, spotifyKey, fetchImpl, name, limit, pipeline: fallback })
+          }
+          return { error: fallback.error }
+        }
+        return { error: pipeline.error }
+      }
 
       if (target === 'm3u') {
         const cwd = await resolveSessionCwd(services, exec)
@@ -149,79 +254,7 @@ export function createPlaylistBuildTool(deps) {
       }
 
       // target === 'spotify'
-      const credentials = services.credentials
-      if (credentials === undefined) {
-        return { error: 'credential service is not available in this composition, so Spotify playlists cannot be created.' }
-      }
-      let record
-      try {
-        record = await credentials.readRecord(spotifyKey)
-      } catch (error) {
-        return { error: `failed to read the Spotify credential: ${errorText(error)}` }
-      }
-      const token = record?.payload?.accessToken
-      if (typeof token !== 'string' || token === '') {
-        return {
-          error: 'no Spotify token stored: run podcast_spotify_token with action "set" first '
-            + '(create an app on the Spotify Developer Dashboard to obtain an access token).',
-        }
-      }
-      const api = new core.SpotifyApi(() => readSpotifyToken(credentials, spotifyKey), fetchImpl)
-      let me
-      try {
-        me = await api.me()
-      } catch (error) {
-        return { error: `Spotify me() failed: ${errorText(error)}` }
-      }
-      let created
-      try {
-        created = await api.createPlaylist(me.id, name, buildDescription(pipeline.taste))
-      } catch (error) {
-        return { error: `Spotify createPlaylist failed: ${errorText(error)}` }
-      }
-      const matched = []
-      const skippedEpisodes = []
-      for (const scored of pipeline.scoredEpisodes.slice(0, limit)) {
-        try {
-          const hits = await api.searchEpisodes(scored.item.title, 1)
-          const hit = hits[0]
-          if (hit !== undefined) {
-            matched.push({ item: hit, score: scored.score, reasons: [...scored.reasons, 'matched on Spotify search'] })
-          } else {
-            skippedEpisodes.push(scored.item.title)
-          }
-        } catch (error) {
-          skippedEpisodes.push(`${scored.item.title} (${errorText(error)})`)
-        }
-      }
-      if (matched.length === 0) {
-        return { error: 'no episodes could be matched on Spotify for the recommended list; nothing was added to the playlist.' }
-      }
-      const draft = core.draftPlaylist({
-        title: name,
-        episodes: matched,
-        shows: pipeline.showsMap,
-        providerTarget: 'spotify',
-        limit,
-      })
-      const uris = draft.items
-        .map((item) => spotifyEpisodeUri(item.spotifyUri))
-        .filter((uri) => uri !== undefined)
-      if (uris.length === 0) {
-        return { error: 'the matched episodes produced no Spotify URIs; nothing was added to the playlist.' }
-      }
-      try {
-        await api.addEpisodes(created.id, uris)
-      } catch (error) {
-        return { error: `Spotify addEpisodes failed: ${errorText(error)}` }
-      }
-      return {
-        playlistId: created.id,
-        externalUrl: created.externalUrl,
-        itemCount: uris.length,
-        title: name,
-        skippedEpisodes,
-      }
+      return await buildSpotifyPlaylist({ core, services, spotifyKey, fetchImpl, name, limit, pipeline })
     },
     presentCall(args) {
       return presentCall('podcast_playlist_build', `target=${args.target ?? 'm3u'}, limit=${args.limit ?? 10}, episodeFilter=${args.episodeFilter ?? 'audioOnly'}`)

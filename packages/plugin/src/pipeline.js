@@ -2,6 +2,10 @@
  * Shared recommendation pipeline: library → scoreShows → RSS fetch (top
  * feeds, failures tolerated and annotated) → scoreEpisodes. Used by
  * podcast_recommend and podcast_playlist_build.
+ *
+ * When the library is empty but a Spotify token is stored, the Spotify-only
+ * path {@link runSpotifySearch} searches Spotify directly with taste-derived
+ * queries instead.
  * @module
  */
 import { fetchRss } from './util.js'
@@ -57,4 +61,119 @@ export async function runRecommendation({
   }
   const scoredEpisodes = core.scoreEpisodes(episodes, showsMap, taste)
   return { ok: true, taste, shows, showsMap, scoredShows, scoredEpisodes, failedFeeds }
+}
+
+/** Build up to `max` Spotify search queries from the strongest taste terms. */
+export function tasteQueries(taste, max = 3) {
+  const terms = (taste?.terms ?? []).slice(0, 6).map((term) => term.term)
+  if (terms.length === 0) return []
+  const queries = []
+  if (terms.length >= 4) queries.push(terms.slice(0, 4).join(' '))
+  if (terms.length >= 2) queries.push(terms.slice(0, 2).join(' '))
+  queries.push(terms[0])
+  return [...new Set(queries)].slice(0, max)
+}
+
+function spotifyErrorText(error) {
+  return String(error?.message ?? error)
+}
+
+/**
+ * Spotify-only recommendation: search Spotify shows and episodes with
+ * taste-derived queries and score the results against the taste profile.
+ * Requires a token stored via podcast_spotify_token. Failures per query are
+ * annotated instead of aborting the whole pipeline.
+ */
+export async function runSpotifySearch({
+  core,
+  services,
+  spotifyKey,
+  fetchImpl,
+  taste,
+  limit,
+  queries: queriesOverride,
+}) {
+  const credentials = services.credentials
+  if (credentials === undefined) {
+    return { ok: false, error: 'credential service is not available in this composition, so Spotify cannot be searched.' }
+  }
+  let record
+  try {
+    record = await credentials.readRecord(spotifyKey)
+  } catch (error) {
+    return { ok: false, error: `failed to read the Spotify credential: ${spotifyErrorText(error)}` }
+  }
+  const token = record?.payload?.accessToken
+  if (typeof token !== 'string' || token === '') {
+    return { ok: false, error: 'no Spotify token stored: run podcast_spotify_token with action "set" first (create an app on the Spotify Developer Dashboard to obtain an access token).' }
+  }
+  const override = Array.isArray(queriesOverride)
+    ? queriesOverride.map((query) => String(query).trim()).filter((query) => query !== '').slice(0, 4)
+    : []
+  const queries = override.length > 0 ? [...new Set(override)] : tasteQueries(taste)
+  if (queries.length === 0) {
+    return { ok: false, error: 'no taste terms to search for yet: run podcast_scan_memory first.' }
+  }
+  const api = new core.SpotifyApi(
+    () => credentials.readRecord(spotifyKey).then((current) => ({ accessToken: current?.payload?.accessToken })),
+    fetchImpl,
+  )
+  const showById = new Map()
+  const episodeById = new Map()
+  const failedFeeds = []
+  for (const query of queries) {
+    // Proxy legs and Spotify search can fail transiently; retry each query
+    // pair a few times with a small backoff before annotating the failure.
+    let lastError
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const [shows, episodes] = await Promise.all([
+          api.searchShows(query, 3),
+          api.searchEpisodes(query, 6),
+        ])
+        for (const show of shows) showById.set(show.id, show)
+        for (const episode of episodes) episodeById.set(episode.id, episode)
+        lastError = undefined
+        break
+      } catch (error) {
+        lastError = error
+        await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)))
+      }
+    }
+    if (lastError !== undefined) {
+      failedFeeds.push({ feedUrl: `spotify query "${query}"`, error: spotifyErrorText(lastError) })
+    }
+  }
+  if (showById.size === 0 && episodeById.size === 0 && failedFeeds.length > 0) {
+    return { ok: false, error: `Spotify search failed for every query: ${failedFeeds.map((failure) => failure.error).join('; ')}` }
+  }
+  const shows = [...showById.values()]
+  const episodes = [...episodeById.values()]
+  const showsMap = new Map(shows.map((show) => [show.id, show]))
+  for (const episode of episodes) {
+    if (!showsMap.has(episode.showId)) {
+      showsMap.set(episode.showId, {
+        id: episode.showId,
+        provider: 'spotify',
+        // Empty title: Spotify search leaves some episodes without show
+        // metadata; consumers render the episode title alone then.
+        title: '',
+        description: '',
+        categories: [],
+      })
+    }
+  }
+  const scoredShows = core.scoreShows(shows, taste)
+  const scoredEpisodes = core.scoreEpisodes(episodes, showsMap, taste)
+  return {
+    ok: true,
+    mode: 'spotify-search',
+    taste,
+    shows,
+    showsMap,
+    scoredShows,
+    scoredEpisodes,
+    failedFeeds,
+    queries,
+  }
 }

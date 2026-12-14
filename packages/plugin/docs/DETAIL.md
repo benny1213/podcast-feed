@@ -40,5 +40,8 @@ Podcast Feed learns your listening taste from your recent AI conversations — l
 
 - **Xiaoyuzhou has no public write API.** 小宇宙没有公开 API：只能「OPML 导入 + RSS 抓取生成 M3U」，无法把播放列表写回小宇宙账号。
 - **Spotify needs your own OAuth token.** Spotify 需要用户自备 access token（在 Spotify Developer Dashboard 创建应用获取）；token 只保存在本机凭据库，工具输出绝不包含 token 明文。
+- **Empty library falls back to Spotify search.** 订阅库为空但有 token 时，`podcast_recommend` / `podcast_playlist_build` 会直接用口味词（或 `queries` 参数指定的查询，最多 4 个）搜索 Spotify 节目与单集。
+- **Spotify uses the Feb-2026 endpoints.** 已适配 2026 年 2 月的端点迁移（`POST /me/playlists`、`POST /playlists/{id}/items`），development-mode 应用同样可用。
+- **Networks that cannot reach Spotify directly.** 无法直连 Spotify API 的网络（如中国大陆）可通过插件配置 `spotifyProxy`（如 `http://127.0.0.1:7890`，或环境变量 `SPOTIFY_PROXY`）走 HTTP 代理。
 - **Taste statistics are fully local.** 口味统计全部是本地词频 + 时间衰减，会话内容不会离开本机。
 - **RSS availability varies.** 部分节目没有公开 RSS 或音频直链，抓取失败的单集会被跳过并在结果中标注。

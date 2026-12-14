@@ -165,14 +165,14 @@ function makeFakeFetch() {
       const id = `spotify:episode:demo-${[...q].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7).toString(36)}`
       return json({ episodes: { items: [{ id, name: q, description: q, duration_ms: 1800000, release_date: '2026-12-13', audio_preview_url: null, images: [], show: { id: 'spotify:show:demo', name: q } }] } })
     }
-    const playlistCreate = target.match(/^https:\/\/api\.spotify\.com\/v1\/users\/([^/]+)\/playlists$/)
+    const playlistCreate = target.match(/^https:\/\/api\.spotify\.com\/v1\/me\/playlists$/)
     if (playlistCreate && method === 'POST') {
       const body = JSON.parse(init.body ?? '{}')
       const id = `playlist-${++playlistIdCounter}`
       spotifyPlaylists.push({ id, ...body })
       return json({ id, uri: `spotify:playlist:${id}`, external_urls: { spotify: `https://open.spotify.com/playlist/${id}` }, name: body.name })
     }
-    const playlistAdd = target.match(/^https:\/\/api\.spotify\.com\/v1\/playlists\/([^/]+)\/tracks$/)
+    const playlistAdd = target.match(/^https:\/\/api\.spotify\.com\/v1\/playlists\/([^/]+)\/items$/)
     if (playlistAdd && method === 'POST') {
       const body = JSON.parse(init.body ?? '{}')
       return json({ snapshot_id: `snap-${playlistAdd[1]}-${(body.uris ?? []).length}` })

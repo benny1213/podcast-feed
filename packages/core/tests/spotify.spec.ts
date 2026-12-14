@@ -108,6 +108,13 @@ describe('SpotifyApi', () => {
               release_date: '2026-12-02',
               duration_ms: 60000,
             },
+            {
+              id: 'ep3',
+              name: 'Episode Three',
+              description: '',
+              show: null,
+              release_date: '2026-12-03',
+            },
           ],
         },
       },
@@ -134,6 +141,16 @@ describe('SpotifyApi', () => {
         durationSec: 60,
         imageUrl: undefined,
       },
+      {
+        id: 'spotify:ep3',
+        showId: 'spotify:episode:ep3',
+        title: 'Episode Three',
+        description: '',
+        audioUrl: undefined,
+        publishedAt: '2026-12-03',
+        durationSec: undefined,
+        imageUrl: undefined,
+      },
     ])
   })
 
@@ -153,7 +170,7 @@ describe('SpotifyApi', () => {
       externalUrl: 'https://open.spotify.com/playlist/pl1',
     })
     const call = calls[0]!
-    expect(call.url).toBe('https://api.spotify.com/v1/users/user-1/playlists')
+    expect(call.url).toBe('https://api.spotify.com/v1/me/playlists')
     expect(call.init?.method).toBe('POST')
     expect(JSON.parse(call.init?.body as string)).toEqual({ name: 'My List', description: 'Weekly picks' })
   })
@@ -173,7 +190,7 @@ describe('SpotifyApi', () => {
     expect(JSON.parse(calls[2]!.init?.body as string).uris[0]).toBe('spotify:episode:200')
     expect(result.snapshotId).toBe('snap-3')
     for (const call of calls) {
-      expect(call.url).toBe('https://api.spotify.com/v1/playlists/pl1/tracks')
+      expect(call.url).toBe('https://api.spotify.com/v1/playlists/pl1/items')
       expect(call.init?.method).toBe('POST')
     }
   })

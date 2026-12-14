@@ -19,7 +19,8 @@ interface SpotifyEpisodeRaw {
   id: string
   name: string
   description?: string
-  show: { id: string }
+  /** Null for a subset of search hits. */
+  show?: { id: string } | null
   audio_preview_url?: string | null
   release_date?: string
   duration_ms?: number
@@ -113,7 +114,9 @@ export class SpotifyApi {
     )
     return (data.episodes?.items ?? []).map((episode): PodcastEpisode => ({
       id: `spotify:${episode.id}`,
-      showId: `spotify:${episode.show.id}`,
+      // Spotify returns `show: null` for a subset of search hits; keep the
+      // episode (it is still playable) and key it under a synthetic show id.
+      showId: typeof episode.show?.id === 'string' ? `spotify:${episode.show.id}` : `spotify:episode:${episode.id}`,
       title: episode.name,
       description: episode.description ?? '',
       audioUrl: episode.audio_preview_url ?? undefined,
@@ -123,16 +126,22 @@ export class SpotifyApi {
     }))
   }
 
-  /** Create a playlist via POST /v1/users/{userId}/playlists. */
+  /**
+   * Create a playlist via POST /me/playlists (the February 2026 endpoint;
+   * the legacy /users/{userId}/playlists endpoint now returns 403 for
+   * development-mode apps). The `userId` parameter is kept for call-site
+   * compatibility and ignored.
+   */
   async createPlaylist(
     userId: string,
     name: string,
     description?: string,
   ): Promise<{ id: string; uri: string; externalUrl: string }> {
+    void userId
     const body: { name: string; description?: string } = { name }
     if (description !== undefined) body.description = description
     const data = await this.request<{ id: string; uri: string; external_urls?: { spotify?: string } }>(
-      `/users/${encodeURIComponent(userId)}/playlists`,
+      '/me/playlists',
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -143,15 +152,16 @@ export class SpotifyApi {
   }
 
   /**
-   * Add episode URIs to a playlist via POST /v1/playlists/{id}/tracks,
-   * chunked into batches of at most 100 URIs.
+   * Add episode URIs to a playlist via POST /playlists/{id}/items (the
+   * February 2026 endpoint; /playlists/{id}/tracks returns 403 for
+   * development-mode apps), chunked into batches of at most 100 URIs.
    */
   async addEpisodes(playlistId: string, episodeUris: string[]): Promise<{ snapshotId: string }> {
     let snapshotId = ''
     for (let i = 0; i < episodeUris.length; i += MAX_EPISODES_PER_REQUEST) {
       const uris = episodeUris.slice(i, i + MAX_EPISODES_PER_REQUEST)
       const data = await this.request<{ snapshot_id?: string }>(
-        `/playlists/${encodeURIComponent(playlistId)}/tracks`,
+        `/playlists/${encodeURIComponent(playlistId)}/items`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

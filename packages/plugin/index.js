@@ -29,6 +29,7 @@ export const inject = ['tools', 'systemPrompt']
 export const Config = z.object({
   scanWindowDays: z.number().default(14),
   maxRecommend: z.number().default(8),
+  spotifyProxy: z.string().default(''),
 })
 
 /** Credential record key for the Spotify access token. */
@@ -99,6 +100,26 @@ export function apply(ctx, config = {}) {
     })
   })
 
+  // HTTP proxy support: some networks (e.g. mainland China) cannot reach
+  // api.spotify.com or podcast RSS hosts directly. Configure `spotifyProxy`
+  // (or the SPOTIFY_PROXY / HTTPS_PROXY / HTTP_PROXY environment) with an
+  // HTTP proxy URL; every outbound fetch then routes through it.
+  const proxyUrl = (effective.spotifyProxy || process.env.SPOTIFY_PROXY || process.env.HTTPS_PROXY || process.env.HTTP_PROXY || '').trim() || undefined
+  let proxyAgentPromise
+  const fetchImpl = (input, init) => {
+    if (proxyUrl === undefined) return globalThis.fetch(input, init)
+    if (proxyAgentPromise === undefined) {
+      // Use the same undici copy for both the dispatcher and the request, so
+      // the proxy agent is always understood (the host's bundled fetch may
+      // run a different undici version than the plugin's dependency).
+      proxyAgentPromise = import('undici').then(({ ProxyAgent, fetch: undiciFetch }) => ({
+        fetch: undiciFetch,
+        agent: new ProxyAgent({ uri: proxyUrl }),
+      }))
+    }
+    return proxyAgentPromise.then(({ fetch: proxiedFetch, agent }) => proxiedFetch(input, { ...init, dispatcher: agent }))
+  }
+
   const deps = {
     ctx,
     config: effective,
@@ -106,8 +127,7 @@ export function apply(ctx, config = {}) {
     services,
     store,
     spotifyKey: SPOTIFY_KEY,
-    // Resolved at call time so tests (and the harness) can swap global fetch.
-    fetchImpl: (input, init) => globalThis.fetch(input, init),
+    fetchImpl,
   }
 
   ctx.systemPrompt.section({

@@ -30,15 +30,21 @@ export declare class SpotifyApi {
     searchShows(query: string, limit?: number): Promise<PodcastShow[]>;
     /** Search for episodes via GET /v1/search?type=episode. */
     searchEpisodes(query: string, limit?: number): Promise<PodcastEpisode[]>;
-    /** Create a playlist via POST /v1/users/{userId}/playlists. */
+    /**
+     * Create a playlist via POST /me/playlists (the February 2026 endpoint;
+     * the legacy /users/{userId}/playlists endpoint now returns 403 for
+     * development-mode apps). The `userId` parameter is kept for call-site
+     * compatibility and ignored.
+     */
     createPlaylist(userId: string, name: string, description?: string): Promise<{
         id: string;
         uri: string;
         externalUrl: string;
     }>;
     /**
-     * Add episode URIs to a playlist via POST /v1/playlists/{id}/tracks,
-     * chunked into batches of at most 100 URIs.
+     * Add episode URIs to a playlist via POST /playlists/{id}/items (the
+     * February 2026 endpoint; /playlists/{id}/tracks returns 403 for
+     * development-mode apps), chunked into batches of at most 100 URIs.
      */
     addEpisodes(playlistId: string, episodeUris: string[]): Promise<{
         snapshotId: string;

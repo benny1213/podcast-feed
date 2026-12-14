@@ -70,7 +70,7 @@ describe('plugin assembly', () => {
   })
 
   it('exports Config with the documented defaults', () => {
-    expect(Config.parse({})).toEqual({ scanWindowDays: 14, maxRecommend: 8 })
+    expect(Config.parse({})).toEqual({ scanWindowDays: 14, maxRecommend: 8, spotifyProxy: '' })
   })
 
   it('exports inject including tools and systemPrompt', () => {

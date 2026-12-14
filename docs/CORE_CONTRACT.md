@@ -243,9 +243,10 @@ export class SpotifyApiError extends Error {
 
 - baseURL `https://api.spotify.com/v1`，`Authorization: Bearer <token>`；凭据为函数时每次调用前取最新
 - 非 2xx 抛 `SpotifyApiError`（含 status 与 body 摘要）；401 时 message 提示 token 过期
+- **2026-02 端点迁移（已适配）**：`createPlaylist` 使用 `POST /me/playlists`（`userId` 参数保留但忽略），`addEpisodes` 使用 `POST /playlists/{id}/items`；旧端点（`/users/{id}/playlists`、`/playlists/{id}/tracks`）对 development-mode 应用返回 403
 - `searchShows` 映射：`{ id: 'spotify:'+id, provider: 'spotify', title: name, description, author: publisher, imageUrl: images[0]?.url, categories: [] }`
-- `searchEpisodes` 映射：`{ id: 'spotify:'+id, showId: 'spotify:'+show.id, title: name, description, audioUrl: audio_preview_url ?? undefined, publishedAt: release_date, durationSec: Math.round(duration_ms/1000), imageUrl: images[0]?.url }`
-- `createPlaylist`：POST /v1/users/{userId}/playlists；`addEpisodes`：POST /v1/playlists/{id}/tracks，body `{ uris }`，最多单批 100 条（超出分片）
+- `searchEpisodes` 映射：`{ id: 'spotify:'+id, showId: 'spotify:'+show.id（show 为 null 时用 'spotify:episode:'+id）, title: name, description, audioUrl: audio_preview_url ?? undefined, publishedAt: release_date, durationSec: Math.round(duration_ms/1000), imageUrl: images[0]?.url }`
+- `createPlaylist`：POST /me/playlists；`addEpisodes`：POST /playlists/{id}/items，body `{ uris }`，最多单批 100 条（超出分片）
 
 ### 小宇宙适配器
 
