@@ -31,9 +31,12 @@ describe('plugin assembly', () => {
     const recommend = getTool(tools, 'podcast_recommend')
     expect(recommend.parameters.limit).toMatchObject({ type: 'number', default: 8 })
     expect(recommend.parameters.withEpisodes).toMatchObject({ type: 'boolean', default: true })
+    expect(recommend.parameters.mix).toMatchObject({ type: 'string', enum: ['podcast', 'music', 'mixed'], default: 'mixed' })
 
     const build = getTool(tools, 'podcast_playlist_build')
     expect(build.parameters.target).toMatchObject({ type: 'string', enum: ['m3u', 'spotify'], default: 'm3u' })
+    expect(build.parameters.mix).toMatchObject({ type: 'string', enum: ['podcast', 'music', 'mixed'], default: 'mixed' })
+    expect(build.parameters.musicQueries).toMatchObject({ type: 'array' })
     expect(build.parameters.limit.default).toBe(10)
     expect(build.parameters.episodeFilter).toMatchObject({ type: 'string', enum: ['audioOnly', 'all'], default: 'audioOnly' })
 

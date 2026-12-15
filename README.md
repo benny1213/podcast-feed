@@ -24,8 +24,8 @@ Podcast Feed is an open-source plugin for [DeepSeek Harness](https://github.com/
 | `podcast_scan_memory` | Scans your recent sessions and learns a taste profile (local, deterministic) |
 | `podcast_taste` | Shows the current taste profile and library status |
 | `podcast_library_import` | Imports your Xiaoyuzhou subscriptions (OPML exported from the Xiaoyuzhou app) |
-| `podcast_recommend` | Ranks shows/episodes against your taste, with reasons |
-| `podcast_playlist_build` | Writes a `.m3u` playlist file, or pushes a playlist to your Spotify account |
+| `podcast_recommend` | Ranks shows/episodes against your taste, with reasons; `mix` also returns ranked music tracks |
+| `podcast_playlist_build` | Writes a `.m3u` playlist file, or pushes a playlist to Spotify — podcasts only, music only, or interleaved (`mix` default `mixed`) |
 | `podcast_spotify_token` | Stores / clears your personal Spotify OAuth token (local credential store) |
 
 ### Install
@@ -85,8 +85,8 @@ Podcast Feed（播客雷达）是 [DeepSeek Harness](https://github.com/deepseek
 | `podcast_scan_memory` | 扫描近期会话，学习你的收听口味画像 |
 | `podcast_taste` | 查看当前口味画像与订阅库状态 |
 | `podcast_library_import` | 导入小宇宙订阅（小宇宙 App 导出的 OPML 文件） |
-| `podcast_recommend` | 按口味对节目/单集打分，给出推荐理由 |
-| `podcast_playlist_build` | 生成 `.m3u` 播放列表文件，或推送到你的 Spotify 账号 |
+| `podcast_recommend` | 按口味对节目/单集打分，给出推荐理由；`mix` 参数可同时返回音乐推荐 |
+| `podcast_playlist_build` | 生成 `.m3u` 播放列表文件，或推送到 Spotify——纯播客 / 纯音乐 / 穿插混搭（`mix` 默认 `mixed` 穿插） |
 | `podcast_spotify_token` | 保存 / 清除你自己的 Spotify OAuth token（仅存本机凭据库） |
 
 ### 安装

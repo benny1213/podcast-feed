@@ -1,4 +1,4 @@
-import type { PodcastEpisode, PodcastShow, SpotifyCredentials } from './types.js';
+import type { MusicTrack, PodcastEpisode, PodcastShow, SpotifyCredentials } from './types.js';
 /** Error thrown for non-2xx Spotify API responses. */
 export declare class SpotifyApiError extends Error {
     /** HTTP status code of the failed response. */
@@ -30,6 +30,8 @@ export declare class SpotifyApi {
     searchShows(query: string, limit?: number): Promise<PodcastShow[]>;
     /** Search for episodes via GET /v1/search?type=episode. */
     searchEpisodes(query: string, limit?: number): Promise<PodcastEpisode[]>;
+    /** Search for music tracks via GET /v1/search?type=track. */
+    searchTracks(query: string, limit?: number): Promise<MusicTrack[]>;
     /**
      * Create a playlist via POST /me/playlists (the February 2026 endpoint;
      * the legacy /users/{userId}/playlists endpoint now returns 403 for

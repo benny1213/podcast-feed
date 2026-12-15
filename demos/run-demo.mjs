@@ -159,6 +159,12 @@ function makeFakeFetch() {
     if (target === 'https://api.spotify.com/v1/me') {
       return json({ id: 'demo-user', display_name: 'Demo User' })
     }
+    const trackSearch = target.match(/^https:\/\/api\.spotify\.com\/v1\/search\?type=track&q=(.+)$/)
+    if (trackSearch) {
+      const q = decodeURIComponent(trackSearch[1]).split('&')[0]
+      const id = `spotify:track:demo-${[...q].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7).toString(36)}`
+      return json({ tracks: { items: [{ id, name: `${q} · 夜行电台`, artists: [{ name: 'Demo Artist' }], album: { name: 'Night Drive', images: [] }, duration_ms: 240000 }] } })
+    }
     const search = target.match(/^https:\/\/api\.spotify\.com\/v1\/search\?type=episode&q=(.+)$/)
     if (search) {
       const q = decodeURIComponent(search[1]).split('&')[0]
@@ -219,8 +225,11 @@ async function main() {
   step('5 · podcast_spotify_token — store a local token')
   show(await runTool(ctx, 'podcast_spotify_token', { action: 'set', token: 'demo-access-token' }))
 
-  step('6 · podcast_playlist_build → push to Spotify')
-  show(await runTool(ctx, 'podcast_playlist_build', { name: 'Demo 播单 · Spotify', limit: 5, target: 'spotify' }))
+  step('6 · podcast_playlist_build → push to Spotify (mix "podcast")')
+  show(await runTool(ctx, 'podcast_playlist_build', { name: 'Demo 播单 · Spotify', limit: 5, target: 'spotify', mix: 'podcast' }))
+
+  step('7 · podcast_playlist_build → mixed music + podcasts (default mix)')
+  show(await runTool(ctx, 'podcast_playlist_build', { name: 'Demo 播单 · 音乐播客混搭', limit: 6, target: 'spotify' }))
 
   console.log('\n' + '─'.repeat(72) + '\ngenerated m3u playlist file:\n' + '─'.repeat(72))
   console.log(await readFile(join(outDir, 'demo-playlist.m3u'), 'utf8'))

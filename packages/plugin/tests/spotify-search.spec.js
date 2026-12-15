@@ -24,6 +24,16 @@ function spotifySearchItem(index, name) {
   }
 }
 
+function spotifyTrackItem(index, name) {
+  return {
+    id: `tr-${index}`,
+    name,
+    artists: [{ name: `歌手${index}` }],
+    album: { name: `专辑${index}`, images: [] },
+    duration_ms: 210000,
+  }
+}
+
 /** Fake fetch that answers Spotify search/me/playlists endpoints only. */
 function spotifyFetch(requests = []) {
   return async (url, init) => {
@@ -35,9 +45,19 @@ function spotifyFetch(requests = []) {
     }
     if (target.includes('/playlists/pl-9/items')) return jsonResponse({ snapshot_id: 'snap-9' })
     if (target.includes('/v1/search')) {
-      const type = target.includes('type=show') ? 'shows' : 'episodes'
-      if (type === 'shows') {
-        return jsonResponse({ shows: { items: [{ id: 'spotify:show:x', name: '科技播客', description: 'AI 与产品', publisher: 'Demo', images: [] }] } })
+      if (target.includes('type=track')) {
+        return jsonResponse({
+          tracks: {
+            items: [
+              spotifyTrackItem('t1', 'AI 之歌'),
+              spotifyTrackItem('t2', '产品经理的夜曲'),
+              spotifyTrackItem('t3', '播客主题曲'),
+            ],
+          },
+        })
+      }
+      if (target.includes('type=show')) {
+        return jsonResponse({ shows: { items: [{ id: 'show-x', name: '科技播客', description: 'AI 与产品', publisher: 'Demo', images: [] }] } })
       }
       return jsonResponse({
         episodes: {
@@ -196,7 +216,7 @@ describe('podcast_recommend (spotify-search fallback)', () => {
 })
 
 describe('podcast_playlist_build (spotify, empty library)', () => {
-  it('creates a playlist straight from Spotify search results', async () => {
+  async function setupSpotifyBuild() {
     const requests = []
     vi.stubGlobal('fetch', spotifyFetch(requests))
     const credentials = createFakeCredentials()
@@ -211,17 +231,126 @@ describe('podcast_playlist_build (spotify, empty library)', () => {
     await scan.execute({}, EXEC)
     const tokenTool = getTool(tools, 'podcast_spotify_token')
     await tokenTool.execute({ action: 'set', token: 'test-token-123' }, EXEC)
+    return { requests, tools }
+  }
+
+  it('creates a mixed playlist straight from Spotify search results (default mix)', async () => {
+    const { requests, tools } = await setupSpotifyBuild()
 
     const build = getTool(tools, 'podcast_playlist_build')
     const result = await build.execute({ target: 'spotify', limit: 5, name: '今晚开车回家' }, EXEC)
     expect(result.error).toBeUndefined()
     expect(result.playlistId).toBe('pl-9')
     expect(result.externalUrl).toBe('https://open.spotify.com/playlist/pl-9')
+    expect(result.mix).toBe('mixed')
     expect(result.itemCount).toBeGreaterThan(0)
+    expect(result.episodeCount).toBeGreaterThan(0)
+    expect(result.trackCount).toBeGreaterThan(0)
+    expect(result.episodeCount + result.trackCount).toBe(result.itemCount)
 
     const tracksRequest = requests.find((request) => request.target.includes('/playlists/pl-9/items'))
     expect(tracksRequest).toBeDefined()
     const body = JSON.parse(tracksRequest.init.body)
+    expect(body.uris.length).toBe(result.itemCount)
+    expect(body.uris.some((uri) => uri.startsWith('spotify:episode:'))).toBe(true)
+    expect(body.uris.some((uri) => uri.startsWith('spotify:track:'))).toBe(true)
+    for (const uri of body.uris) expect(uri).toMatch(/^spotify:(episode|track):/)
+  })
+
+  it('builds a podcast-only playlist with mix "podcast"', async () => {
+    const { requests, tools } = await setupSpotifyBuild()
+
+    const build = getTool(tools, 'podcast_playlist_build')
+    const result = await build.execute({ target: 'spotify', limit: 4, mix: 'podcast' }, EXEC)
+    expect(result.error).toBeUndefined()
+    expect(result.mix).toBe('podcast')
+    expect(result.episodeCount).toBeGreaterThan(0)
+    expect(result.trackCount).toBe(0)
+    const tracksRequest = requests.find((request) => request.target.includes('/playlists/pl-9/items'))
+    const body = JSON.parse(tracksRequest.init.body)
     for (const uri of body.uris) expect(uri).toMatch(/^spotify:episode:/)
+  })
+
+  it('builds a music-only playlist with mix "music"', async () => {
+    const { requests, tools } = await setupSpotifyBuild()
+
+    const build = getTool(tools, 'podcast_playlist_build')
+    const result = await build.execute({ target: 'spotify', limit: 3, mix: 'music' }, EXEC)
+    expect(result.error).toBeUndefined()
+    expect(result.mix).toBe('music')
+    expect(result.episodeCount).toBe(0)
+    expect(result.trackCount).toBeGreaterThan(0)
+    const tracksRequest = requests.find((request) => request.target.includes('/playlists/pl-9/items'))
+    const body = JSON.parse(tracksRequest.init.body)
+    for (const uri of body.uris) expect(uri).toMatch(/^spotify:track:/)
+  })
+
+  it('uses musicQueries for track search when provided', async () => {
+    const { requests, tools } = await setupSpotifyBuild()
+
+    const build = getTool(tools, 'podcast_playlist_build')
+    const result = await build.execute({
+      target: 'spotify',
+      limit: 3,
+      mix: 'music',
+      musicQueries: ['周杰伦', '夜行电台'],
+    }, EXEC)
+    expect(result.error).toBeUndefined()
+    const encoded = encodeURIComponent('周杰伦')
+    expect(requests.some((request) => request.target.includes('type=track') && request.target.includes(encoded))).toBe(true)
+  })
+
+  it('refuses music-only M3U builds', async () => {
+    const { tools } = await setupSpotifyBuild()
+
+    const build = getTool(tools, 'podcast_playlist_build')
+    const result = await build.execute({ target: 'm3u', mix: 'music' }, EXEC)
+    expect(result.error).toMatch(/requires target "spotify"/)
+  })
+})
+
+describe('podcast_recommend (music mix)', () => {
+  it('returns ranked music tracks with mix "music"', async () => {
+    vi.stubGlobal('fetch', spotifyFetch([]))
+    const credentials = createFakeCredentials()
+    const { ctx, tools } = createFakeCtx({
+      services: {
+        sessionQuery: makeSessionQuery(sessionSetA),
+        credentials,
+      },
+    })
+    apply(ctx)
+    const scan = getTool(tools, 'podcast_scan_memory')
+    await scan.execute({}, EXEC)
+    const tokenTool = getTool(tools, 'podcast_spotify_token')
+    await tokenTool.execute({ action: 'set', token: 'test-token-123' }, EXEC)
+
+    const recommend = getTool(tools, 'podcast_recommend')
+    const result = await recommend.execute({ limit: 3, mix: 'music' }, EXEC)
+    expect(result.mode).toBe('spotify-search')
+    expect(result.mix).toBe('music')
+    expect(result.tracks.length).toBeGreaterThan(0)
+    expect(result.tracks[0].title).toBeDefined()
+    expect(result.tracks[0].artist).toBeDefined()
+  })
+
+  it('skips music results with mix "podcast"', async () => {
+    vi.stubGlobal('fetch', spotifyFetch([]))
+    const credentials = createFakeCredentials()
+    const { ctx, tools } = createFakeCtx({
+      services: {
+        sessionQuery: makeSessionQuery(sessionSetA),
+        credentials,
+      },
+    })
+    apply(ctx)
+    const scan = getTool(tools, 'podcast_scan_memory')
+    await scan.execute({}, EXEC)
+    const tokenTool = getTool(tools, 'podcast_spotify_token')
+    await tokenTool.execute({ action: 'set', token: 'test-token-123' }, EXEC)
+
+    const recommend = getTool(tools, 'podcast_recommend')
+    const result = await recommend.execute({ limit: 3, mix: 'podcast' }, EXEC)
+    expect(result.tracks).toEqual([])
   })
 })

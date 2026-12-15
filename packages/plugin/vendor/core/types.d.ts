@@ -99,6 +99,17 @@ export interface ParsedRss {
         durationSec?: number;
     }>;
 }
+/** A single music track. */
+export interface MusicTrack {
+    /** spotify:<id> */
+    id: string;
+    title: string;
+    /** Comma-joined artist names. */
+    artist: string;
+    album: string;
+    imageUrl?: string;
+    durationSec?: number;
+}
 export interface SpotifyCredentials {
     accessToken: string;
     /** Epoch milliseconds, optional. */

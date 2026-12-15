@@ -36,11 +36,12 @@ export const Config = z.object({
 const SPOTIFY_KEY = credentialKey('podcast-feed', 'spotify')
 
 const SYSTEM_PROMPT_TEXT = [
-  'When the user discusses podcasts, listening taste, or playlists:',
+  'When the user discusses podcasts, music, listening taste, or playlists:',
   '1. Run podcast_scan_memory first to learn their taste from recent AI conversations.',
   '2. Run podcast_library_import with a Xiaoyuzhou OPML export (exportable from the Xiaoyuzhou app) to populate the library.',
   '3. Run podcast_recommend to get scored shows and episodes.',
   '4. Run podcast_playlist_build to write an M3U file or create a Spotify playlist.',
+  'podcast_playlist_build and podcast_recommend accept mix "podcast" | "music" | "mixed" (default mixed) to choose episodes only, music tracks only, or interleaved both; use the default when the user does not specify.',
   'For Spotify, store a token first via podcast_spotify_token with action "set".',
   'Be honest about limits: Xiaoyuzhou cannot be written back to the account (no public API); only OPML import and RSS-based M3U export are supported.',
 ].join('\n')

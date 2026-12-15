@@ -91,7 +91,7 @@
           </article>
           <article class="card">
             <h3 data-i18n="features.f4.t">推荐 + 播放列表一步到位</h3>
-            <p data-i18n="features.f4.d">Agent 用口味画像对订阅库打分并给出推荐理由，随后直接产出 M3U 文件或推送到 Spotify 播放列表。</p>
+            <p data-i18n="features.f4.d">Agent 用口味画像对订阅库打分并给出推荐理由，随后直接产出 M3U 文件或推送到 Spotify 播放列表；支持纯播客、纯音乐或穿插混搭。</p>
           </article>
           <article class="card">
             <h3 data-i18n="features.f5.t">无遥测、无账号体系</h3>
@@ -274,14 +274,14 @@
               </tr>
               <tr>
                 <td><code>podcast_recommend</code></td>
-                <td>用口味画像对节目/单集打分，给出推荐与理由</td>
-                <td>Score shows and episodes against the taste profile, returning picks with reasons</td>
+                <td>用口味画像对节目/单集打分，给出推荐与理由；可选附带音乐推荐</td>
+                <td>Score shows and episodes against the taste profile, returning picks with reasons; optionally adds ranked music tracks</td>
                 <td><span class="kind" data-i18n="tools.kind">Agent 工具</span></td>
               </tr>
               <tr>
                 <td><code>podcast_playlist_build</code></td>
-                <td>生成播放列表：M3U 文件，或推送到 Spotify playlist</td>
-                <td>Build playlists: M3U files, or push to a Spotify playlist</td>
+                <td>生成播放列表：M3U 文件，或推送到 Spotify——纯播客 / 纯音乐 / 穿插混搭（默认穿插）</td>
+                <td>Build playlists: M3U files, or push to Spotify — podcasts only, music only, or interleaved (default mixed)</td>
                 <td><span class="kind" data-i18n="tools.kind">Agent 工具</span></td>
               </tr>
               <tr>

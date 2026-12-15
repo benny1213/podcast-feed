@@ -119,6 +119,20 @@ export interface ParsedRss {
   }>
 }
 
+// ===== Music =====
+
+/** A single music track. */
+export interface MusicTrack {
+  /** spotify:<id> */
+  id: string
+  title: string
+  /** Comma-joined artist names. */
+  artist: string
+  album: string
+  imageUrl?: string
+  durationSec?: number
+}
+
 // ===== Spotify client =====
 
 export interface SpotifyCredentials {

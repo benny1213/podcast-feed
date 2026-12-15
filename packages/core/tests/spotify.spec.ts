@@ -154,6 +154,52 @@ describe('SpotifyApi', () => {
     ])
   })
 
+  it('searchTracks() maps Spotify tracks to MusicTrack', async () => {
+    const { api, calls } = createApi(() => ({
+      status: 200,
+      data: {
+        tracks: {
+          items: [
+            {
+              id: 'tr1',
+              name: '稻香',
+              artists: [{ name: '周杰伦' }],
+              album: { name: '魔杰座', images: [{ url: 'https://i.example.com/album.jpg' }] },
+              duration_ms: 223000,
+            },
+            {
+              id: 'tr2',
+              name: 'No Artists',
+              artists: [],
+              album: { name: '' },
+              duration_ms: 100000,
+            },
+          ],
+        },
+      },
+    }))
+    const tracks = await api.searchTracks('周杰伦', 10)
+    expect(tracks).toEqual([
+      {
+        id: 'spotify:tr1',
+        title: '稻香',
+        artist: '周杰伦',
+        album: '魔杰座',
+        imageUrl: 'https://i.example.com/album.jpg',
+        durationSec: 223,
+      },
+      {
+        id: 'spotify:tr2',
+        title: 'No Artists',
+        artist: '',
+        album: '',
+        imageUrl: undefined,
+        durationSec: 100,
+      },
+    ])
+    expect(calls[0]!.url).toBe('https://api.spotify.com/v1/search?type=track&q=%E5%91%A8%E6%9D%B0%E4%BC%A6&limit=10')
+  })
+
   it('createPlaylist() posts to the user playlist endpoint and maps the response', async () => {
     const { api, calls } = createApi(() => ({
       status: 201,

@@ -84,6 +84,18 @@ export class SpotifyApi {
             imageUrl: episode.images?.[0]?.url,
         }));
     }
+    /** Search for music tracks via GET /v1/search?type=track. */
+    async searchTracks(query, limit) {
+        const data = await this.request(`/search?${SpotifyApi.buildSearchParams('track', query, limit)}`);
+        return (data.tracks?.items ?? []).map((track) => ({
+            id: `spotify:${track.id}`,
+            title: track.name,
+            artist: track.artists?.map((artist) => artist.name).filter((name) => typeof name === 'string' && name !== '').join(', ') ?? '',
+            album: track.album?.name ?? '',
+            imageUrl: track.album?.images?.[0]?.url,
+            durationSec: track.duration_ms !== undefined ? Math.round(track.duration_ms / 1000) : undefined,
+        }));
+    }
     /**
      * Create a playlist via POST /me/playlists (the February 2026 endpoint;
      * the legacy /users/{userId}/playlists endpoint now returns 403 for

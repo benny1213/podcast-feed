@@ -92,6 +92,20 @@ export interface ScoredItem<T> {
   reasons: string[]
 }
 
+// ===== 音乐 =====
+
+/** 一首音乐曲目 */
+export interface MusicTrack {
+  /** spotify:<id> */
+  id: string
+  title: string
+  /** 逗号分隔的艺人名 */
+  artist: string
+  album: string
+  imageUrl?: string
+  durationSec?: number
+}
+
 // ===== 播放列表 =====
 
 export interface PlaylistItem {
@@ -231,6 +245,7 @@ export class SpotifyApi {
   async me(): Promise<{ id: string; displayName: string }>
   async searchShows(query: string, limit?: number): Promise<PodcastShow[]>        // /v1/search?type=show
   async searchEpisodes(query: string, limit?: number): Promise<PodcastEpisode[]>  // /v1/search?type=episode
+  async searchTracks(query: string, limit?: number): Promise<MusicTrack[]>        // /v1/search?type=track
   async createPlaylist(userId: string, name: string, description?: string): Promise<{ id: string; uri: string; externalUrl: string }>
   async addEpisodes(playlistId: string, episodeUris: string[]): Promise<{ snapshotId: string }>
 }
@@ -246,6 +261,7 @@ export class SpotifyApiError extends Error {
 - **2026-02 端点迁移（已适配）**：`createPlaylist` 使用 `POST /me/playlists`（`userId` 参数保留但忽略），`addEpisodes` 使用 `POST /playlists/{id}/items`；旧端点（`/users/{id}/playlists`、`/playlists/{id}/tracks`）对 development-mode 应用返回 403
 - `searchShows` 映射：`{ id: 'spotify:'+id, provider: 'spotify', title: name, description, author: publisher, imageUrl: images[0]?.url, categories: [] }`
 - `searchEpisodes` 映射：`{ id: 'spotify:'+id, showId: 'spotify:'+show.id（show 为 null 时用 'spotify:episode:'+id）, title: name, description, audioUrl: audio_preview_url ?? undefined, publishedAt: release_date, durationSec: Math.round(duration_ms/1000), imageUrl: images[0]?.url }`
+- `searchTracks` 映射：`{ id: 'spotify:'+id, title: name, artist: artists[].name 逗号连接, album: album.name, imageUrl: album.images[0]?.url, durationSec: Math.round(duration_ms/1000) }`
 - `createPlaylist`：POST /me/playlists；`addEpisodes`：POST /playlists/{id}/items，body `{ uris }`，最多单批 100 条（超出分片）
 
 ### 小宇宙适配器

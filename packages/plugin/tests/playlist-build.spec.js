@@ -53,6 +53,9 @@ describe('podcast_playlist_build (m3u)', () => {
     expect(result.filePath).toBe(expectedPath)
     expect(result.itemCount).toBe(4)
     expect(result.title).toBe(`Podcast feed · ${localDate()}`)
+    // Default mix is "mixed"; M3U degrades to episodes only, with a note.
+    expect(result.mix).toBe('mixed')
+    expect(result.note).toMatch(/episodes only/)
 
     const content = await readFile(result.filePath, 'utf8')
     expect(content.startsWith('#EXTM3U')).toBe(true)
@@ -121,6 +124,9 @@ describe('podcast_playlist_build (spotify)', () => {
         return jsonResponse({ id: 'pl-1', uri: 'spotify:playlist:pl-1', external_urls: { spotify: 'https://open.spotify.com/playlist/pl-1' } })
       }
       if (target.includes('/v1/search')) {
+        if (target.includes('type=track')) {
+          return jsonResponse({ tracks: { items: [] } })
+        }
         return jsonResponse({
           episodes: {
             items: [{

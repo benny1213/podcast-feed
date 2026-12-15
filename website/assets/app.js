@@ -35,7 +35,7 @@
     'features.f3.t': 'Six agent tools',
     'features.f3.d': 'From scanning memory to building playlists, the model calls these tools as needed — plain language drives the whole flow.',
     'features.f4.t': 'From recommendations to a playlist',
-    'features.f4.d': 'The agent scores your library against the taste profile with reasons, then emits an M3U file or pushes a Spotify playlist.',
+    'features.f4.d': 'The agent scores your library against the taste profile with reasons, then emits an M3U file or pushes a Spotify playlist — podcasts only, music only, or interleaved.',
     'features.f5.t': 'No telemetry, no accounts',
     'features.f5.d': 'The plugin collects nothing; apart from Spotify\u2019s official OAuth, no account is required.',
     'features.f6.t': 'Lightweight DSH integration',

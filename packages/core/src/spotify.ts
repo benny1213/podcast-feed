@@ -1,4 +1,4 @@
-import type { PodcastEpisode, PodcastShow, SpotifyCredentials } from './types.js'
+import type { MusicTrack, PodcastEpisode, PodcastShow, SpotifyCredentials } from './types.js'
 
 const SPOTIFY_BASE_URL = 'https://api.spotify.com/v1'
 
@@ -25,6 +25,15 @@ interface SpotifyEpisodeRaw {
   release_date?: string
   duration_ms?: number
   images?: Array<{ url?: string }>
+}
+
+/** Raw Spotify track payload shape (subset used by the mapping). */
+interface SpotifyTrackRaw {
+  id: string
+  name: string
+  artists?: Array<{ name?: string }>
+  album?: { name?: string; images?: Array<{ url?: string }> }
+  duration_ms?: number
 }
 
 /** Error thrown for non-2xx Spotify API responses. */
@@ -79,7 +88,7 @@ export class SpotifyApi {
     return (await response.json()) as T
   }
 
-  private static buildSearchParams(type: 'show' | 'episode', query: string, limit?: number): string {
+  private static buildSearchParams(type: 'show' | 'episode' | 'track', query: string, limit?: number): string {
     const params = new URLSearchParams({ type, q: query })
     if (limit !== undefined) params.set('limit', String(limit))
     return params.toString()
@@ -123,6 +132,21 @@ export class SpotifyApi {
       publishedAt: episode.release_date,
       durationSec: episode.duration_ms !== undefined ? Math.round(episode.duration_ms / 1000) : undefined,
       imageUrl: episode.images?.[0]?.url,
+    }))
+  }
+
+  /** Search for music tracks via GET /v1/search?type=track. */
+  async searchTracks(query: string, limit?: number): Promise<MusicTrack[]> {
+    const data = await this.request<{ tracks?: { items?: SpotifyTrackRaw[] } }>(
+      `/search?${SpotifyApi.buildSearchParams('track', query, limit)}`,
+    )
+    return (data.tracks?.items ?? []).map((track): MusicTrack => ({
+      id: `spotify:${track.id}`,
+      title: track.name,
+      artist: track.artists?.map((artist) => artist.name).filter((name) => typeof name === 'string' && name !== '').join(', ') ?? '',
+      album: track.album?.name ?? '',
+      imageUrl: track.album?.images?.[0]?.url,
+      durationSec: track.duration_ms !== undefined ? Math.round(track.duration_ms / 1000) : undefined,
     }))
   }
 

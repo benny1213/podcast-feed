@@ -177,3 +177,112 @@ export async function runSpotifySearch({
     queries,
   }
 }
+
+/** Shape a music track like an episode so the shared taste scorer can rank it. */
+function trackAsEpisode(track) {
+  return {
+    id: track.id,
+    showId: `music:${track.artist || 'unknown'}`,
+    title: track.title,
+    description: [track.artist, track.album].filter((part) => typeof part === 'string' && part !== '').join(' '),
+  }
+}
+
+function trackShowsMap(tracks) {
+  const showsMap = new Map()
+  for (const track of tracks) {
+    const showId = `music:${track.artist || 'unknown'}`
+    if (!showsMap.has(showId)) {
+      showsMap.set(showId, {
+        id: showId,
+        provider: 'spotify',
+        title: track.artist || '',
+        description: '',
+        categories: [],
+      })
+    }
+  }
+  return showsMap
+}
+
+/**
+ * Music-only search: find Spotify tracks with taste-derived queries (or an
+ * explicit `queries` override), score them against the taste profile, and
+ * return the ranked list. Mirrors {@link runSpotifySearch} with
+ * `searchTracks` and the same retry/backoff behaviour.
+ */
+export async function runSpotifyMusicSearch({
+  core,
+  services,
+  spotifyKey,
+  fetchImpl,
+  taste,
+  limit,
+  queries: queriesOverride,
+}) {
+  const credentials = services.credentials
+  if (credentials === undefined) {
+    return { ok: false, error: 'credential service is not available in this composition, so Spotify cannot be searched.' }
+  }
+  let record
+  try {
+    record = await credentials.readRecord(spotifyKey)
+  } catch (error) {
+    return { ok: false, error: `failed to read the Spotify credential: ${spotifyErrorText(error)}` }
+  }
+  const token = record?.payload?.accessToken
+  if (typeof token !== 'string' || token === '') {
+    return { ok: false, error: 'no Spotify token stored: run podcast_spotify_token with action "set" first (create an app on the Spotify Developer Dashboard to obtain an access token).' }
+  }
+  const override = Array.isArray(queriesOverride)
+    ? queriesOverride.map((query) => String(query).trim()).filter((query) => query !== '').slice(0, 4)
+    : []
+  const queries = override.length > 0 ? [...new Set(override)] : tasteQueries(taste)
+  if (queries.length === 0) {
+    return { ok: false, error: 'no taste terms to search for yet: run podcast_scan_memory first.' }
+  }
+  const api = new core.SpotifyApi(
+    () => credentials.readRecord(spotifyKey).then((current) => ({ accessToken: current?.payload?.accessToken })),
+    fetchImpl,
+  )
+  const trackById = new Map()
+  const failedFeeds = []
+  for (const query of queries) {
+    let lastError
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const tracks = await api.searchTracks(query, 10)
+        for (const track of tracks) trackById.set(track.id, track)
+        lastError = undefined
+        break
+      } catch (error) {
+        lastError = error
+        await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)))
+      }
+    }
+    if (lastError !== undefined) {
+      failedFeeds.push({ feedUrl: `spotify music query "${query}"`, error: spotifyErrorText(lastError) })
+    }
+  }
+  const tracks = [...trackById.values()]
+  if (tracks.length === 0 && failedFeeds.length > 0) {
+    return { ok: false, error: `Spotify music search failed for every query: ${failedFeeds.map((failure) => failure.error).join('; ')}` }
+  }
+  const pseudoEpisodes = tracks.map(trackAsEpisode)
+  const showsMap = trackShowsMap(tracks)
+  const scoredEpisodes = core.scoreEpisodes(pseudoEpisodes, showsMap, taste)
+  const scoredTracks = scoredEpisodes.map((scored, index) => ({
+    track: tracks[index],
+    score: scored.score,
+    reasons: scored.reasons,
+  }))
+  return {
+    ok: true,
+    mode: 'spotify-music-search',
+    taste,
+    tracks,
+    scoredTracks,
+    failedFeeds,
+    queries,
+  }
+}
