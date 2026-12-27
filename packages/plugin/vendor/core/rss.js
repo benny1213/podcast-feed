@@ -1,13 +1,24 @@
 import { asRecord, createXmlParser, toText } from './xml.js';
-/** Pick the first enclosure-like node that carries a non-empty url attribute. */
-function firstUrl(node) {
+/**
+ * Pick the best playable enclosure URL from one or more `<enclosure>` nodes.
+ * Prefers entries carrying an `audio/*` MIME type when multiple enclosures exist,
+ * falling back to the first non-empty `url` attribute.
+ */
+function firstAudioUrl(node) {
     const list = Array.isArray(node) ? node : [node];
+    let fallback;
     for (const entry of list) {
-        const url = toText(asRecord(entry)['@_url']);
-        if (url)
+        const record = asRecord(entry);
+        const url = toText(record['@_url']);
+        if (!url)
+            continue;
+        if (fallback === undefined)
+            fallback = url;
+        const mime = toText(record['@_type'])?.toLowerCase();
+        if (mime && mime.startsWith('audio/'))
             return url;
     }
-    return undefined;
+    return fallback;
 }
 /** Normalize a pubDate to ISO 8601 via Date.parse, keeping the raw value when unparseable. */
 function normalizeDate(raw) {
@@ -56,9 +67,12 @@ export function parseRss(xml) {
         const item = asRecord(rawItem);
         const episode = {
             title: toText(item['title']) ?? '',
-            description: toText(item['description']) ?? '',
+            description: toText(item['description']) ??
+                toText(item['itunes:summary']) ??
+                toText(item['content:encoded']) ??
+                '',
         };
-        const audioUrl = firstUrl(item['enclosure']);
+        const audioUrl = firstAudioUrl(item['enclosure']);
         if (audioUrl)
             episode.audioUrl = audioUrl;
         const publishedAt = normalizeDate(toText(item['pubDate']));
@@ -67,13 +81,16 @@ export function parseRss(xml) {
         const durationSec = parseDuration(toText(item['itunes:duration']));
         if (durationSec !== undefined)
             episode.durationSec = durationSec;
+        const epImageUrl = toText(asRecord(item['itunes:image'])['@_href']) ?? toText(asRecord(item['image'])['url']);
+        if (epImageUrl)
+            episode.imageUrl = epImageUrl;
         return episode;
     });
     const result = {
         title: toText(channel['title']) ?? '',
         episodes,
     };
-    const description = toText(channel['description']);
+    const description = toText(channel['description']) ?? toText(channel['itunes:summary']);
     if (description)
         result.description = description;
     if (imageUrl)

@@ -18,7 +18,7 @@ export async function runRecommendation({
   withEpisodes = true,
   episodeFilter = 'all',
 }) {
-  const taste = store.get('taste', 'profile')
+  const taste = await store.get('taste', 'profile')
   if (taste === undefined || !Array.isArray(taste.terms) || taste.terms.length === 0) {
     return { ok: false, error: 'No taste profile yet: run podcast_scan_memory first to learn taste from recent conversations.' }
   }
@@ -271,11 +271,14 @@ export async function runSpotifyMusicSearch({
   const pseudoEpisodes = tracks.map(trackAsEpisode)
   const showsMap = trackShowsMap(tracks)
   const scoredEpisodes = core.scoreEpisodes(pseudoEpisodes, showsMap, taste)
-  const scoredTracks = scoredEpisodes.map((scored, index) => ({
-    track: tracks[index],
-    score: scored.score,
-    reasons: scored.reasons,
-  }))
+  const scoredTracks = scoredEpisodes
+    .map((scored) => {
+      const track = trackById.get(scored.item.id)
+      return track === undefined
+        ? undefined
+        : { track, score: scored.score, reasons: scored.reasons }
+    })
+    .filter((entry) => entry !== undefined)
   return {
     ok: true,
     mode: 'spotify-music-search',

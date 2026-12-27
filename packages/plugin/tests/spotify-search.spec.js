@@ -162,8 +162,9 @@ describe('podcast_recommend (spotify-search fallback)', () => {
     expect(result.queries).toEqual(['AI 科技 播客', '产品 设计'])
   })
 
-  it('still works when a spotifyProxy is configured', async () => {
-    vi.stubGlobal('fetch', spotifyFetch([]))
+  it('routes outbound requests through ProxyAgent when spotifyProxy is configured', async () => {
+    const requests = []
+    vi.stubGlobal('fetch', spotifyFetch(requests))
     const credentials = createFakeCredentials()
     const { ctx, tools } = createFakeCtx({
       services: {
@@ -181,6 +182,10 @@ describe('podcast_recommend (spotify-search fallback)', () => {
     const result = await recommend.execute({ limit: 3 }, EXEC)
     expect(result.mode).toBe('spotify-search')
     expect(result.episodes.length).toBeGreaterThan(0)
+    expect(requests.length).toBeGreaterThan(0)
+    for (const req of requests) {
+      expect(req.init?.dispatcher?.uri).toBe('http://127.0.0.1:7890')
+    }
   })
 
   it('retries transient search failures per query', async () => {
@@ -352,5 +357,62 @@ describe('podcast_recommend (music mix)', () => {
     const recommend = getTool(tools, 'podcast_recommend')
     const result = await recommend.execute({ limit: 3, mix: 'podcast' }, EXEC)
     expect(result.tracks).toEqual([])
+  })
+
+  it('pairs sorted track scores and reasons with the matching tracks when initial search order is lower-scored first', async () => {
+    const requests = []
+    vi.stubGlobal('fetch', async (url, init) => {
+      const target = String(url)
+      requests.push({ target, init })
+      if (target.endsWith('/v1/me')) return jsonResponse({ id: 'user-1', display_name: '测试用户' })
+      if (target.includes('/me/playlists')) {
+        return jsonResponse({ id: 'pl-rank', uri: 'spotify:playlist:pl-rank', external_urls: { spotify: 'https://open.spotify.com/playlist/pl-rank' } })
+      }
+      if (target.includes('/playlists/pl-rank/items')) return jsonResponse({ snapshot_id: 'snap-rank' })
+      if (target.includes('/v1/search') && target.includes('type=track')) {
+        return jsonResponse({
+          tracks: {
+            items: [
+              // First two tracks do NOT match any sessionSetA taste terms; third track matches strongly.
+              spotifyTrackItem('unrelated-1', 'Classical Rain Sonata'),
+              spotifyTrackItem('unrelated-2', 'Desert Wind Instrumental'),
+              spotifyTrackItem('best-hit', 'AI 播客与科技创业之歌'),
+            ],
+          },
+        })
+      }
+      if (target.includes('/v1/search') && target.includes('type=show')) {
+        return jsonResponse({ shows: { items: [] } })
+      }
+      if (target.includes('/v1/search')) {
+        return jsonResponse({ episodes: { items: [] } })
+      }
+      throw new Error(`unexpected URL: ${target}`)
+    })
+    const credentials = createFakeCredentials()
+    const { ctx, tools } = createFakeCtx({
+      services: {
+        sessionQuery: makeSessionQuery(sessionSetA),
+        credentials,
+      },
+    })
+    apply(ctx)
+    const scan = getTool(tools, 'podcast_scan_memory')
+    await scan.execute({}, EXEC)
+    const tokenTool = getTool(tools, 'podcast_spotify_token')
+    await tokenTool.execute({ action: 'set', token: 'test-token-123' }, EXEC)
+
+    const recommend = getTool(tools, 'podcast_recommend')
+    const rec = await recommend.execute({ limit: 3, mix: 'music', musicQueries: ['custom'] }, EXEC)
+    expect(rec.tracks[0].id).toBe('spotify:tr-best-hit')
+    expect(rec.tracks[0].title).toBe('AI 播客与科技创业之歌')
+    expect(rec.tracks[0].score).toBeGreaterThan(rec.tracks[1].score)
+    expect(rec.tracks[2].score).toBe(0)
+
+    const build = getTool(tools, 'podcast_playlist_build')
+    const built = await build.execute({ target: 'spotify', limit: 1, mix: 'music', musicQueries: ['custom'] }, EXEC)
+    expect(built.error).toBeUndefined()
+    const addReq = requests.find((r) => r.target.includes('/playlists/pl-rank/items'))
+    expect(JSON.parse(addReq.init.body).uris).toEqual(['spotify:track:tr-best-hit'])
   })
 })

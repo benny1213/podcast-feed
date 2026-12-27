@@ -116,6 +116,7 @@ export interface ParsedRss {
     audioUrl?: string
     publishedAt?: string
     durationSec?: number
+    imageUrl?: string
   }>
 }
 

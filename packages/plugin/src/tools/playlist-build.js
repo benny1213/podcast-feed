@@ -322,7 +322,7 @@ export function createPlaylistBuildTool(deps) {
         // searching Spotify directly with taste-derived queries; the M3U
         // target keeps requiring the imported library.
         if (target !== 'spotify') return { error: pipeline.error }
-        const taste = store.get('taste', 'profile')
+        const taste = await store.get('taste', 'profile')
         const hasTaste = taste !== undefined && Array.isArray(taste.terms) && taste.terms.length > 0
         if (!hasTaste) return { error: pipeline.error }
         let effectivePipeline = { ok: true, taste, scoredEpisodes: [], showsMap: new Map() }

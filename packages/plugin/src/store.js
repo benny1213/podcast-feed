@@ -67,7 +67,8 @@ export function createStoreRef() {
     setReady(promise) {
       ready = promise
     },
-    get(table, key) {
+    async get(table, key) {
+      await ready
       return store.get(table, key)
     },
     async put(table, key, value) {

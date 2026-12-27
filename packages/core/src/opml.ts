@@ -9,9 +9,12 @@ function walkOutlines(node: unknown, out: OpmlOutline[]): void {
     return
   }
   const record = asRecord(node)
-  const xmlUrl = toText(record['@_xmlUrl'])
+  const xmlUrl = toText(record['@_xmlUrl'] ?? record['@_xmlurl'])
   if (xmlUrl) {
-    const title = toText(record['@_text']) ?? toText(record['@_title']) ?? ''
+    const title =
+      toText(record['@_text'] ?? record['@_TEXT']) ??
+      toText(record['@_title'] ?? record['@_TITLE']) ??
+      ''
     out.push({ title, feedUrl: xmlUrl })
   }
   const children = record['outline']

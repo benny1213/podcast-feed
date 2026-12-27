@@ -24,6 +24,13 @@ describe('parseOpml', () => {
     expect(parsed.title).toBeUndefined()
     expect(parsed.shows).toEqual([{ title: 'A', feedUrl: 'https://a.example.com/feed' }])
   })
+
+  it('tolerates lowercase xmlurl and uppercase TEXT attributes from third-party exporters', () => {
+    const xml = '<opml version="2.0"><head><title type="text">Mixed Case</title></head><body><outline TEXT="Indie Cast" xmlurl="https://indie.example.com/rss"/></body></opml>'
+    const parsed = parseOpml(xml)
+    expect(parsed.title).toBe('Mixed Case')
+    expect(parsed.shows).toEqual([{ title: 'Indie Cast', feedUrl: 'https://indie.example.com/rss' }])
+  })
 })
 
 describe('buildOpml', () => {
