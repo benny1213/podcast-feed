@@ -45,7 +45,7 @@ export function createTasteTool(deps) {
     },
     host: 'bound',
     async execute() {
-      const profile = store.get('taste', 'profile')
+      const profile = await store.get('taste', 'profile')
       let libraryShowCount
       try {
         libraryShowCount = await store.size('shows')

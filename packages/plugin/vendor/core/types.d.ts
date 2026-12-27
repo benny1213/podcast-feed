@@ -97,6 +97,7 @@ export interface ParsedRss {
         audioUrl?: string;
         publishedAt?: string;
         durationSec?: number;
+        imageUrl?: string;
     }>;
 }
 /** A single music track. */

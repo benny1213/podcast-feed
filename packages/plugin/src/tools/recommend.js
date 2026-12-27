@@ -106,7 +106,7 @@ export function createRecommendTool(deps) {
         // Empty-library failure may still work through Spotify search: only
         // fall back when a taste profile exists (the library error is the
         // only recoverable one).
-        const taste = store.get('taste', 'profile')
+        const taste = await store.get('taste', 'profile')
         if (taste !== undefined && Array.isArray(taste.terms) && taste.terms.length > 0) {
           const fallback = await runSpotifySearch({
             core,

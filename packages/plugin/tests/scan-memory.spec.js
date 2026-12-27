@@ -66,4 +66,51 @@ describe('podcast_scan_memory', () => {
     await expect(scan.execute({ days: -3 }, EXEC)).rejects.toThrow()
     await expect(scan.execute({ maxSessions: 0 }, EXEC)).rejects.toThrow()
   })
+
+  it('waits for async storageDomain.open() before reading existing durable taste profile', async () => {
+    const persistedProfile = {
+      schemaVersion: 1,
+      updatedAt: new Date().toISOString(),
+      terms: [{ term: 'rustlang', weight: 1.0 }],
+      sourceCount: 5,
+      windowDays: 14,
+    }
+    const tables = new Map([
+      ['taste', new Map([['profile', persistedProfile]])],
+      ['shows', new Map()],
+    ])
+    const storageDomain = {
+      async open() {
+        await new Promise((resolve) => setTimeout(resolve, 25))
+        return {
+          table(name) {
+            return {
+              get: (k) => tables.get(name)?.get(k),
+              put: async (k, v) => { tables.get(name)?.set(k, v) },
+              entries: () => tables.get(name)?.entries() ?? [],
+              get size() { return tables.get(name)?.size ?? 0 },
+            }
+          },
+          async close() {},
+        }
+      },
+    }
+    const { ctx, tools } = createFakeCtx({
+      services: {
+        sessionQuery: makeSessionQuery(sessionSetA),
+        storageDomain,
+      },
+    })
+    apply(ctx)
+
+    // Immediately call podcast_taste and podcast_scan_memory before the 25ms open() resolves.
+    const tasteTool = getTool(tools, 'podcast_taste')
+    const initialOverview = await tasteTool.execute({}, EXEC)
+    expect(initialOverview.profile?.terms[0]?.term).toBe('rustlang')
+
+    const scan = getTool(tools, 'podcast_scan_memory')
+    const scanned = await scan.execute({}, EXEC)
+    expect(scanned.storage).toBe('durable')
+    expect(scanned.profile.terms.map((t) => t.term)).toContain('rustlang')
+  })
 })

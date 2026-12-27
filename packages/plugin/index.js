@@ -56,6 +56,7 @@ export function apply(ctx, config = {}) {
   const effective = {
     scanWindowDays: Number.isFinite(config.scanWindowDays) && config.scanWindowDays > 0 ? config.scanWindowDays : 14,
     maxRecommend: Number.isFinite(config.maxRecommend) && config.maxRecommend > 0 ? config.maxRecommend : 8,
+    spotifyProxy: typeof config.spotifyProxy === 'string' ? config.spotifyProxy : '',
   }
 
   // Optional service seams, refreshed whenever the harness composes them.

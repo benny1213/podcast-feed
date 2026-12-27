@@ -109,7 +109,7 @@ export function createScanMemoryTool(deps) {
         if (conversations.length >= maxSessions) break
       }
       const fresh = core.extractTaste(conversations, { windowDays: days })
-      const existing = store.get('taste', 'profile')
+      const existing = await store.get('taste', 'profile')
       const merged = existing !== undefined ? core.mergeTaste(existing, fresh) : fresh
       try {
         await store.put('taste', 'profile', merged)

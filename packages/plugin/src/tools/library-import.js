@@ -67,7 +67,7 @@ export function createLibraryImportTool(deps) {
           ? show.id
           : typeof show?.feedUrl === 'string' ? show.feedUrl : undefined
         if (id === undefined) continue
-        if (store.get('shows', id) !== undefined) {
+        if (await store.get('shows', id) !== undefined) {
           duplicates += 1
           continue
         }

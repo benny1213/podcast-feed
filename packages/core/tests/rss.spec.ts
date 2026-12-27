@@ -37,4 +37,38 @@ describe('parseRss', () => {
     // Unparseable pubDate falls back to the raw value.
     expect(third.publishedAt).toBe('not-a-valid-date')
   })
+
+  it('handles attributed text nodes, itunes:summary fallbacks, episode images and multi-enclosure audio preference', () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title type="text">Attributed Show</title>
+    <itunes:summary>Fallback channel summary</itunes:summary>
+    <item>
+      <title type="text">Episode With Attributes</title>
+      <itunes:summary>Summary when description is absent</itunes:summary>
+      <itunes:duration unit="seconds">1845</itunes:duration>
+      <itunes:image href="https://cdn.example.com/episodes/ep-cover.jpg"/>
+      <enclosure url="https://cdn.example.com/episodes/transcript.pdf" type="application/pdf"/>
+      <enclosure url="https://cdn.example.com/episodes/audio.m4a" type="audio/mp4"/>
+    </item>
+    <item>
+      <title>Content Encoded Episode</title>
+      <content:encoded><![CDATA[<p>Rich HTML notes</p>]]></content:encoded>
+    </item>
+  </channel>
+</rss>`
+    const parsed = parseRss(xml)
+    expect(parsed.title).toBe('Attributed Show')
+    expect(parsed.description).toBe('Fallback channel summary')
+    expect(parsed.episodes).toHaveLength(2)
+    expect(parsed.episodes[0]).toMatchObject({
+      title: 'Episode With Attributes',
+      description: 'Summary when description is absent',
+      durationSec: 1845,
+      imageUrl: 'https://cdn.example.com/episodes/ep-cover.jpg',
+      audioUrl: 'https://cdn.example.com/episodes/audio.m4a',
+    })
+    expect(parsed.episodes[1]?.description).toBe('<p>Rich HTML notes</p>')
+  })
 })
