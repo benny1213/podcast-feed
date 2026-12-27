@@ -51,19 +51,26 @@ export function extractTaste(conversations, options = {}) {
 /**
  * Merge a previous taste profile with a newer one using
  * `merged = prev * (1 - weightNext) + next * weightNext` per term,
- * re-normalized afterwards. `sourceCount` and `updatedAt` come from `next`.
+ * capped to `options.maxTerms` (default 30) and re-normalized afterwards.
+ * `sourceCount` and `updatedAt` come from `next`.
  */
-export function mergeTaste(prev, next, weightNext = 0.6) {
+export function mergeTaste(prev, next, weightNext = 0.6, options = {}) {
+    const maxTerms = options.maxTerms ?? 30;
     const merged = new Map();
     for (const { term, weight } of prev.terms)
         merged.set(term, weight * (1 - weightNext));
     for (const { term, weight } of next.terms) {
         merged.set(term, (merged.get(term) ?? 0) + weight * weightNext);
     }
-    const total = [...merged.values()].reduce((sum, count) => sum + count, 0);
-    const terms = [...merged.entries()]
+    const topEntries = [...merged.entries()]
+        .filter(([, weight]) => weight > 0)
         .sort((a, b) => b[1] - a[1])
-        .map(([term, weight]) => ({ term, weight: total > 0 ? weight / total : 0 }));
+        .slice(0, Math.max(0, maxTerms));
+    const total = topEntries.reduce((sum, [, count]) => sum + count, 0);
+    const terms = topEntries.map(([term, weight]) => ({
+        term,
+        weight: total > 0 ? weight / total : 0,
+    }));
     return {
         schemaVersion: 1,
         updatedAt: next.updatedAt,

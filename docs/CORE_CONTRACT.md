@@ -151,8 +151,13 @@ export function extractTaste(
   },
 ): TasteProfile
 
-export function mergeTaste(prev: TasteProfile, next: TasteProfile, weightNext?: number): TasteProfile
-// weightNext 默认 0.6：merged = prev * (1 - w) + next * w，按 term 加权合并后重新归一化，
+export function mergeTaste(
+  prev: TasteProfile,
+  next: TasteProfile,
+  weightNext?: number,
+  options?: { maxTerms?: number },
+): TasteProfile
+// weightNext 默认 0.6：merged = prev * (1 - w) + next * w，按 term 加权合并、截断至 maxTerms（默认 30）后重新归一化，
 // sourceCount 取 next.sourceCount，updatedAt 取 next.updatedAt。
 ```
 
@@ -167,7 +172,7 @@ export function mergeTaste(prev: TasteProfile, next: TasteProfile, weightNext?: 
 
 ```ts
 /** 对一批 show 打分：title×1.0 + description×0.6 + author×0.4 + categories×0.8，
- *  命中任一画像 term（全小写子串匹配）则累加该 term 权重 × 该字段系数；
+ *  命中任一画像 term（全小写匹配；1~2 字符纯 ASCII 字母数字词采用非 ASCII 字母数字词边界防误伤）则累加该 term 权重 × 该字段系数；
  *  score 归一化到 0..1（除以理论最大命中）。reasons 按权重列出命中 term（最多 3 条）。
  *  输出按 score 降序。 */
 export function scoreShows(shows: PodcastShow[], taste: TasteProfile): ScoredItem<PodcastShow>[]

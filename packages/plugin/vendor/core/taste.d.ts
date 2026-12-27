@@ -14,7 +14,10 @@ export declare function extractTaste(conversations: Conversation[], options?: {
 /**
  * Merge a previous taste profile with a newer one using
  * `merged = prev * (1 - weightNext) + next * weightNext` per term,
- * re-normalized afterwards. `sourceCount` and `updatedAt` come from `next`.
+ * capped to `options.maxTerms` (default 30) and re-normalized afterwards.
+ * `sourceCount` and `updatedAt` come from `next`.
  */
-export declare function mergeTaste(prev: TasteProfile, next: TasteProfile, weightNext?: number): TasteProfile;
+export declare function mergeTaste(prev: TasteProfile, next: TasteProfile, weightNext?: number, options?: {
+    maxTerms?: number;
+}): TasteProfile;
 //# sourceMappingURL=taste.d.ts.map

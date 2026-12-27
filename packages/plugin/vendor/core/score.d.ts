@@ -2,10 +2,10 @@ import type { PodcastEpisode, PodcastShow, ScoredItem, TasteProfile } from './ty
 /**
  * Score a list of shows against a taste profile.
  *
- * For each show, every profile term that matches a field (case-insensitive
- * substring) contributes `term weight × field coefficient`. Scores are
- * normalized to 0..1 by dividing by the theoretical maximum hits and the
- * result is sorted by score desc.
+ * For each show, every profile term that matches a field (case-insensitive,
+ * with ASCII word boundaries for 1–2 char ASCII terms) contributes
+ * `term weight × field coefficient`. Scores are normalized to 0..1 by dividing
+ * by the theoretical maximum hits and the result is sorted by score desc.
  */
 export declare function scoreShows(shows: PodcastShow[], taste: TasteProfile): ScoredItem<PodcastShow>[];
 /**

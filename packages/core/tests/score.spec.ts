@@ -107,6 +107,39 @@ describe('scoreShows', () => {
     expect(scored.every((s) => s.score === 0)).toBe(true)
     expect(scored.every((s) => s.reasons.length === 0)).toBe(true)
   })
+
+  it('prevents 1-2 char ASCII terms like "ai" or "go" from false-matching inside unrelated English words while keeping mixed CJK and punctuated hits', () => {
+    const shortTaste = makeTaste([
+      ['ai', 0.6],
+      ['go', 0.4],
+    ])
+    const candidates: PodcastShow[] = [
+      {
+        id: 'false-positive',
+        provider: 'rss',
+        title: 'Daily Rain & Good Morning',
+        description: 'We said wait again before going home via email',
+        categories: ['lifestyle'],
+      },
+      {
+        id: 'true-cjk-punct',
+        provider: 'rss',
+        title: '生成式AI技术与Go语言实战',
+        description: 'Deep dive into (AI/ML) and Go-based services',
+        categories: [],
+      },
+    ]
+    const scored = scoreShows(candidates, shortTaste)
+    expect(scored[0]!.item.id).toBe('true-cjk-punct')
+    expect(scored[0]!.score).toBeGreaterThan(0)
+    expect(scored[0]!.reasons).toEqual([
+      'matches topic "ai" (weight 0.60)',
+      'matches topic "go" (weight 0.40)',
+    ])
+    expect(scored[1]!.item.id).toBe('false-positive')
+    expect(scored[1]!.score).toBe(0)
+    expect(scored[1]!.reasons).toEqual([])
+  })
 })
 
 describe('scoreEpisodes', () => {

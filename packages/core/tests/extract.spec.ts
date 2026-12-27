@@ -140,4 +140,39 @@ describe('mergeTaste', () => {
     expect(merged.terms[0]!.weight).toBeCloseTo(0.8, 5)
     expect(merged.terms[1]!.weight).toBeCloseTo(0.2, 5)
   })
+
+  it('caps merged profile terms to maxTerms (default 30) and re-normalizes weights to 1', () => {
+    const prevTerms = Array.from({ length: 25 }, (_, i) => ({
+      term: `prev_${i}`,
+      weight: 1 / 25,
+    }))
+    const nextTerms = Array.from({ length: 25 }, (_, i) => ({
+      term: `next_${i}`,
+      weight: 1 / 25,
+    }))
+    const prev: TasteProfile = {
+      schemaVersion: 1,
+      updatedAt: '2026-12-01T00:00:00.000Z',
+      terms: prevTerms,
+      sourceCount: 3,
+      windowDays: 14,
+    }
+    const next: TasteProfile = {
+      schemaVersion: 1,
+      updatedAt: '2026-12-14T00:00:00.000Z',
+      terms: nextTerms,
+      sourceCount: 4,
+      windowDays: 14,
+    }
+
+    const defaultMerged = mergeTaste(prev, next)
+    expect(defaultMerged.terms).toHaveLength(30)
+    const defaultSum = defaultMerged.terms.reduce((acc, t) => acc + t.weight, 0)
+    expect(defaultSum).toBeCloseTo(1, 5)
+
+    const customCapped = mergeTaste(prev, next, 0.6, { maxTerms: 10 })
+    expect(customCapped.terms).toHaveLength(10)
+    const customSum = customCapped.terms.reduce((acc, t) => acc + t.weight, 0)
+    expect(customSum).toBeCloseTo(1, 5)
+  })
 })
