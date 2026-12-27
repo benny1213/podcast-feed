@@ -11,8 +11,28 @@ const EPISODE_TOTAL_COEFF = 1.0 + 0.6 + 0.5;
 function getShow(shows, showId) {
     return shows instanceof Map ? shows.get(showId) : shows[showId];
 }
-function matches(term, field) {
-    return field.toLowerCase().includes(term.toLowerCase());
+const SHORT_ASCII_TERM_RE = /^[a-z0-9]{1,2}$/;
+function escapeRegExp(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+/**
+ * Prepare profile terms once per scoring batch.
+ * 1–2 char ASCII alphanumeric terms (e.g. "ai", "go", "ui") require
+ * non-ASCII-alphanumeric boundaries so they still match standalone words,
+ * punctuated tokens ("AI/ML") and mixed CJK ("生成式AI技术"), without false
+ * substring hits inside unrelated English words ("rain", "said", "good").
+ */
+function prepareTerms(taste) {
+    return taste.terms
+        .filter(({ term }) => term.length > 0)
+        .map(({ term, weight }) => {
+        const lower = term.toLowerCase();
+        if (SHORT_ASCII_TERM_RE.test(lower)) {
+            const boundaryRe = new RegExp(`(?<![a-z0-9])${escapeRegExp(lower)}(?![a-z0-9])`);
+            return { term, weight, match: (lowerField) => boundaryRe.test(lowerField) };
+        }
+        return { term, weight, match: (lowerField) => lowerField.includes(lower) };
+    });
 }
 /** Build up to 3 reason strings from matched terms, ordered by weight desc. */
 function buildReasons(hits) {
@@ -27,31 +47,35 @@ function sumTermWeights(taste) {
 /**
  * Score a list of shows against a taste profile.
  *
- * For each show, every profile term that matches a field (case-insensitive
- * substring) contributes `term weight × field coefficient`. Scores are
- * normalized to 0..1 by dividing by the theoretical maximum hits and the
- * result is sorted by score desc.
+ * For each show, every profile term that matches a field (case-insensitive,
+ * with ASCII word boundaries for 1–2 char ASCII terms) contributes
+ * `term weight × field coefficient`. Scores are normalized to 0..1 by dividing
+ * by the theoretical maximum hits and the result is sorted by score desc.
  */
 export function scoreShows(shows, taste) {
     const denominator = sumTermWeights(taste) * SHOW_TOTAL_COEFF;
+    const terms = prepareTerms(taste);
     const scored = shows.map((show) => {
+        if (terms.length === 0 || denominator <= 0) {
+            return { item: show, score: 0, reasons: [] };
+        }
         const fields = [
-            [show.title, 1.0],
-            [show.description, 0.6],
-            [show.author ?? '', 0.4],
-            [show.categories.join(' '), 0.8],
+            [show.title.toLowerCase(), 1.0],
+            [show.description.toLowerCase(), 0.6],
+            [(show.author ?? '').toLowerCase(), 0.4],
+            [show.categories.join(' ').toLowerCase(), 0.8],
         ];
         let raw = 0;
         const hits = new Map();
-        for (const { term, weight } of taste.terms) {
-            for (const [field, coeff] of fields) {
-                if (matches(term, field)) {
+        for (const { term, weight, match } of terms) {
+            for (const [fieldLower, coeff] of fields) {
+                if (match(fieldLower)) {
                     raw += weight * coeff;
                     hits.set(term, weight);
                 }
             }
         }
-        const score = denominator > 0 ? Math.min(1, raw / denominator) : 0;
+        const score = Math.min(1, raw / denominator);
         return { item: show, score, reasons: buildReasons(hits) };
     });
     return scored.sort((a, b) => b.score - a.score);
@@ -62,24 +86,28 @@ export function scoreShows(shows, taste) {
  */
 export function scoreEpisodes(episodes, shows, taste) {
     const denominator = sumTermWeights(taste) * EPISODE_TOTAL_COEFF;
+    const terms = prepareTerms(taste);
     const scored = episodes.map((episode) => {
+        if (terms.length === 0 || denominator <= 0) {
+            return { item: episode, score: 0, reasons: [] };
+        }
         const showTitle = getShow(shows, episode.showId)?.title ?? '';
         const fields = [
-            [episode.title, 1.0],
-            [episode.description, 0.6],
-            [showTitle, 0.5],
+            [episode.title.toLowerCase(), 1.0],
+            [episode.description.toLowerCase(), 0.6],
+            [showTitle.toLowerCase(), 0.5],
         ];
         let raw = 0;
         const hits = new Map();
-        for (const { term, weight } of taste.terms) {
-            for (const [field, coeff] of fields) {
-                if (matches(term, field)) {
+        for (const { term, weight, match } of terms) {
+            for (const [fieldLower, coeff] of fields) {
+                if (match(fieldLower)) {
                     raw += weight * coeff;
                     hits.set(term, weight);
                 }
             }
         }
-        const score = denominator > 0 ? Math.min(1, raw / denominator) : 0;
+        const score = Math.min(1, raw / denominator);
         return { item: episode, score, reasons: buildReasons(hits) };
     });
     return scored.sort((a, b) => b.score - a.score);
